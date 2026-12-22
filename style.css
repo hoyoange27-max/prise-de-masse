@@ -93,3 +93,32 @@ main.sortie { animation: sortie .35s ease-out; }
 .homme .mu.allume { filter: drop-shadow(0 0 4px #ff5a5f); }
 .gros button { min-height: 54px; font-size: 16px; color: var(--texte); background: var(--carte); border-radius: 16px; }
 .bloc .titre-repas { cursor: pointer; }
+
+/* ----- Fenêtre ouverte : la page derrière ne défile plus ----- */
+body.fige { position: fixed; left: 0; right: 0; overflow: hidden; }
+#fenetre { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* ----- Accueil compact : tout tient dans l'écran, sans défiler ----- */
+main[data-page="accueil"] { padding-bottom: 12px; }
+.accueil { display: flex; flex-direction: column; height: calc(100vh - 24px); height: calc(100dvh - 24px); }
+.accueil .salut h1 { font-size: 24px; }
+.haut { display: flex; align-items: center; gap: 14px; margin: 2px 0 4px; }
+.haut .anneaux { width: 46%; max-width: 190px; margin: 0; flex: none; }
+.haut .legende { flex: 1; background: none; border: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; margin: 0; }
+.haut .leg { padding: 6px 0; font-size: 14px; gap: 8px; }
+.haut .leg b { font-size: 15px; }
+.accueil .moi { flex: 1; min-height: 0; margin: 8px 0; }
+.accueil .cadre-homme { height: 100%; width: 42%; max-width: none; display: flex; justify-content: center; }
+.accueil .homme { height: 100%; width: auto; max-width: 100%; }
+.accueil .gros { margin-top: 0; }
+
+/* ----- Mannequin (image) + lueurs sur les muscles ----- */
+.homme { position: relative; height: 100%; aspect-ratio: 440 / 1045; max-width: 100%; }
+.homme img { width: 100%; height: 100%; display: block; }
+.homme .zone {
+  position: absolute; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; transition: opacity 1s;
+  background: radial-gradient(closest-side, rgba(255, 110, 100, .95) 0%, rgba(255, 90, 95, .55) 55%, rgba(255, 90, 95, 0) 100%);
+}
+.homme .zone.allume { animation: lueur 2.6s ease-in-out infinite; }
+@keyframes lueur { 50% { filter: brightness(1.5); } }
+.accueil .cadre-homme { width: 52%; }

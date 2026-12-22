@@ -52,7 +52,41 @@ const ALIMENTS_DEFAUT = [
   { id: "amandes", nom: "Amandes", cat: "Snacks", unite: "g", kcal: 600, prot: 21, glu: 7, lip: 53 },
   { id: "cacahuete", nom: "Beurre de cacahuète", cat: "Snacks", unite: "g", kcal: 600, prot: 25, glu: 14, lip: 50 },
   { id: "chocolatnoir", nom: "Chocolat noir", cat: "Snacks", unite: "g", kcal: 550, prot: 7, glu: 45, lip: 38 },
-  { id: "avocat", nom: "Avocat (1 moyen)", cat: "Légumes", unite: "pièce", kcal: 240, prot: 3, glu: 2, lip: 22 },
+  { id: "avocat", nom: "Avocat (1 moyen)", cat: "Légumes", unite: "pièce", kcal: 240, prot: 3, glu: 2, lip: 22 },  { id: "mangue", nom: "Mangue", cat: "Snacks", unite: "g", kcal: 60, prot: 0.8, glu: 14, lip: 0.4 },
+  { id: "kiwi", nom: "Kiwi", cat: "Snacks", unite: "g", kcal: 61, prot: 1.1, glu: 14.7, lip: 0.5 },
+  { id: "fraise", nom: "Fraises", cat: "Snacks", unite: "g", kcal: 32, prot: 0.7, glu: 7.7, lip: 0.3 },
+  { id: "raisin", nom: "Raisin", cat: "Snacks", unite: "g", kcal: 69, prot: 0.7, glu: 18, lip: 0.2 },
+  { id: "ananas", nom: "Ananas", cat: "Snacks", unite: "g", kcal: 50, prot: 0.5, glu: 13, lip: 0.1 },
+  { id: "poire", nom: "Poire", cat: "Snacks", unite: "g", kcal: 57, prot: 0.4, glu: 15, lip: 0.1 },
+  { id: "peche", nom: "Pêche", cat: "Snacks", unite: "g", kcal: 39, prot: 0.9, glu: 9.5, lip: 0.3 },
+  { id: "melon", nom: "Melon", cat: "Snacks", unite: "g", kcal: 34, prot: 0.8, glu: 8, lip: 0.2 },
+  { id: "pasteque", nom: "Pastèque", cat: "Snacks", unite: "g", kcal: 30, prot: 0.6, glu: 7.5, lip: 0.2 },
+  { id: "cerise", nom: "Cerises", cat: "Snacks", unite: "g", kcal: 63, prot: 1, glu: 16, lip: 0.2 },
+  { id: "framboise", nom: "Framboises", cat: "Snacks", unite: "g", kcal: 52, prot: 1.2, glu: 12, lip: 0.7 },
+  { id: "myrtille", nom: "Myrtilles", cat: "Snacks", unite: "g", kcal: 57, prot: 0.7, glu: 14, lip: 0.3 },
+  { id: "tomate", nom: "Tomate", cat: "Légumes", unite: "g", kcal: 18, prot: 0.9, glu: 3.9, lip: 0.2 },
+  { id: "concombre", nom: "Concombre", cat: "Légumes", unite: "g", kcal: 15, prot: 0.7, glu: 3.6, lip: 0.1 },
+  { id: "courgette", nom: "Courgette", cat: "Légumes", unite: "g", kcal: 17, prot: 1.2, glu: 3.1, lip: 0.3 },
+  { id: "brocoli", nom: "Brocoli", cat: "Légumes", unite: "g", kcal: 34, prot: 2.8, glu: 7, lip: 0.4 },
+  { id: "epinards", nom: "Épinards", cat: "Légumes", unite: "g", kcal: 23, prot: 2.9, glu: 3.6, lip: 0.4 },
+  { id: "salade", nom: "Salade verte", cat: "Légumes", unite: "g", kcal: 15, prot: 1.4, glu: 2.9, lip: 0.2 },
+  { id: "poivron", nom: "Poivron", cat: "Légumes", unite: "g", kcal: 31, prot: 1, glu: 6, lip: 0.3 },
+  { id: "champignons", nom: "Champignons", cat: "Légumes", unite: "g", kcal: 22, prot: 3.1, glu: 3.3, lip: 0.3 },
+  { id: "oignon", nom: "Oignon", cat: "Légumes", unite: "g", kcal: 40, prot: 1.1, glu: 9.3, lip: 0.1 },
+  { id: "haricotsverts", nom: "Haricots verts", cat: "Légumes", unite: "g", kcal: 31, prot: 1.8, glu: 7, lip: 0.1 },
+  { id: "aubergine", nom: "Aubergine", cat: "Légumes", unite: "g", kcal: 25, prot: 1, glu: 6, lip: 0.2 },
+  { id: "chouxfleur", nom: "Chou-fleur", cat: "Légumes", unite: "g", kcal: 25, prot: 1.9, glu: 5, lip: 0.3 },
+  { id: "patatedouce", nom: "Patate douce", cat: "Féculents", unite: "g", kcal: 86, prot: 1.6, glu: 20, lip: 0.1 },
+  { id: "quinoa", nom: "Quinoa cuit", cat: "Féculents", unite: "g", kcal: 120, prot: 4.4, glu: 21, lip: 1.9 },
+  { id: "paincomplet", nom: "Pain complet", cat: "Féculents", unite: "g", kcal: 250, prot: 9, glu: 45, lip: 3 },
+  { id: "boeufhache", nom: "Bœuf haché 15% cru", cat: "Viandes/poissons", unite: "g", kcal: 215, prot: 17.4, glu: 0, lip: 15.5 },
+  { id: "crevettes", nom: "Crevettes", cat: "Viandes/poissons", unite: "g", kcal: 85, prot: 18, glu: 0.2, lip: 1 },
+  { id: "cabillaud", nom: "Cabillaud cru", cat: "Viandes/poissons", unite: "g", kcal: 82, prot: 18, glu: 0, lip: 0.7 },
+  { id: "tofu", nom: "Tofu", cat: "Viandes/poissons", unite: "g", kcal: 120, prot: 13, glu: 2, lip: 7 },
+  { id: "emmental", nom: "Emmental", cat: "Produits laitiers", unite: "g", kcal: 380, prot: 28, glu: 0.5, lip: 29 },
+  { id: "mozzarella", nom: "Mozzarella", cat: "Produits laitiers", unite: "g", kcal: 250, prot: 18, glu: 1, lip: 19 },
+  { id: "beurre", nom: "Beurre", cat: "Autres", unite: "g", kcal: 740, prot: 0.7, glu: 0.6, lip: 82 },
+  { id: "miel", nom: "Miel", cat: "Autres", unite: "g", kcal: 300, prot: 0.3, glu: 80, lip: 0 },
 ];
 
 const REPAS_DEFAUT = {
@@ -183,14 +217,30 @@ function totalJour(date) {
 }
 
 // ---------- 4. Fenêtre du bas ----------
+let defilementSauve = 0;
 function ouvrir(html) {
-  document.getElementById("fenetre").innerHTML = html;
-  document.getElementById("fond").classList.remove("cache");
+  const fond = document.getElementById("fond");
+  // Première ouverture : on fige la page derrière pour qu'elle ne défile pas avec le doigt
+  if (fond.classList.contains("cache")) {
+    defilementSauve = window.scrollY;
+    document.body.style.top = -defilementSauve + "px";
+    document.body.classList.add("fige");
+  }
+  const fenetre = document.getElementById("fenetre");
+  fenetre.innerHTML = html;
+  fenetre.scrollTop = 0;
+  fond.classList.remove("cache");
 }
 function fermer() {
   arreterScan();
   document.getElementById("fond").classList.add("cache");
+  document.body.classList.remove("fige");
+  document.body.style.top = "";
+  window.scrollTo(0, defilementSauve);
   afficher();
+}
+function fenetreOuverte() {
+  return !document.getElementById("fond").classList.contains("cache");
 }
 // Clic à côté de la fenêtre = fermer
 document.getElementById("fond").addEventListener("click", e => {
@@ -206,17 +256,42 @@ let dateVue = aujourdhui();
 function aller(nouvelle) {
   historique.push(page);
   page = nouvelle;
+  history.pushState({ ecran: nouvelle }, ""); // pour que le "retour" du téléphone marche aussi
   afficher("entree");
 }
+// Le bouton ‹ Retour passe par l'historique du navigateur : l'événement "popstate" fait le travail
 function retour() {
+  history.back();
+}
+let dernierRetour = 0;
+window.addEventListener("popstate", () => {
+  dernierRetour = Date.now();
+  if (fenetreOuverte()) fermer();
   page = historique.pop() || "accueil";
   afficher("sortie");
-}
+});
+
+// Glisser le doigt vers la droite depuis le bord gauche = revenir en arrière (comme sur iPhone)
+let departX = 0, departY = 0;
+document.addEventListener("touchstart", e => {
+  departX = e.touches[0].clientX;
+  departY = e.touches[0].clientY;
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].clientX - departX;
+  const dy = e.changedTouches[0].clientY - departY;
+  if (departX > 60 || dx < 80 || Math.abs(dy) > 60) return;   // pas un glissement depuis le bord gauche
+  if (fenetreOuverte()) return fermer();
+  if (page === "accueil") return;
+  // Si le téléphone a déjà fait le retour tout seul, on ne le refait pas
+  setTimeout(() => { if (Date.now() - dernierRetour > 400) retour(); }, 150);
+}, { passive: true });
 // animation = "entree" ou "sortie" quand on change d'écran, rien sinon
 function afficher(animation) {
   const ecrans = { accueil: pageAccueil, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil };
   ecrans[page]();
   const main = document.getElementById("contenu");
+  main.dataset.page = page;
   if (page !== "accueil") main.insertAdjacentHTML("afterbegin", `<button class="retour" onclick="retour()">‹ Retour</button>`);
   if (animation) {
     main.className = "";
@@ -234,40 +309,27 @@ const ANNEAUX = [
   { cle: "lip",  nom: "Lipides",   couleur: "#a78bfa", unite: "g" },
 ];
 
-// Petit bonhomme musclé (dessin SVG). Chaque zone a la classe "mu" et un data-zone
-// pour pouvoir les allumer selon tes mesures plus tard.
-const HOMME = `
-<svg class="homme" viewBox="0 0 120 240">
-  <defs>
-    <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#a78bfa"/>
-    </linearGradient>
-  </defs>
-  <circle cx="60" cy="20" r="14" class="peau"/>
-  <rect x="54" y="32" width="12" height="12" rx="4" class="peau"/>
-  <path d="M54 40 L36 52 L84 52 L66 40 Z" class="mu" data-zone="trapezes"/>
-  <circle cx="29" cy="58" r="13" class="mu" data-zone="epaules"/>
-  <circle cx="91" cy="58" r="13" class="mu" data-zone="epaules"/>
-  <path d="M58 52 Q38 48 33 64 Q37 82 58 80 Z" class="mu" data-zone="pectoraux"/>
-  <path d="M62 52 Q82 48 87 64 Q83 82 62 80 Z" class="mu" data-zone="pectoraux"/>
-  <rect x="49" y="84" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
-  <rect x="61" y="84" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
-  <rect x="49" y="98" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
-  <rect x="61" y="98" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
-  <rect x="49" y="112" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
-  <rect x="61" y="112" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
-  <path d="M38 84 Q42 104 46 124 L46 86 Z" class="mu" data-zone="obliques"/>
-  <path d="M82 84 Q78 104 74 124 L74 86 Z" class="mu" data-zone="obliques"/>
-  <ellipse cx="22" cy="90" rx="9" ry="19" class="mu" data-zone="bras"/>
-  <ellipse cx="98" cy="90" rx="9" ry="19" class="mu" data-zone="bras"/>
-  <ellipse cx="17" cy="128" rx="7" ry="19" class="mu" data-zone="avant-bras"/>
-  <ellipse cx="103" cy="128" rx="7" ry="19" class="mu" data-zone="avant-bras"/>
-  <path d="M44 126 H76 L80 142 H40 Z" class="peau"/>
-  <ellipse cx="48" cy="176" rx="14" ry="32" class="mu" data-zone="cuisses"/>
-  <ellipse cx="72" cy="176" rx="14" ry="32" class="mu" data-zone="cuisses"/>
-  <ellipse cx="47" cy="222" rx="9" ry="16" class="mu" data-zone="mollets"/>
-  <ellipse cx="73" cy="222" rx="9" ry="16" class="mu" data-zone="mollets"/>
-</svg>`;
+// Le mannequin est une image (créée avec Gemini, fond noir). Par-dessus, des taches de lumière
+// s'allument sur les muscles dont la mesure a augmenté.
+// Image rognée : on part de l'original 619 x 1100, rogné à x=90, y=40, 440 de large, 1045 de haut.
+const CADRE = { x: 90, y: 40, l: 440, h: 1045 };
+// [zone, centre x, centre y, largeur, hauteur] en pixels de l'image d'origine
+const ZONES = [
+  ["epaules", 185, 270, 110, 90], ["epaules", 437, 270, 110, 90],
+  ["trapezes", 262, 236, 80, 50], ["trapezes", 362, 236, 80, 50],
+  ["pectoraux", 268, 322, 110, 90], ["pectoraux", 357, 322, 110, 90],
+  ["bras", 160, 385, 70, 150], ["bras", 465, 385, 70, 150],
+  ["avant-bras", 148, 545, 60, 150], ["avant-bras", 470, 545, 60, 150],
+  ["abdos", 310, 420, 120, 140],
+  ["obliques", 232, 432, 50, 110], ["obliques", 388, 432, 50, 110],
+  ["cuisses", 240, 790, 110, 200], ["cuisses", 383, 790, 110, 200],
+  ["mollets", 222, 950, 80, 160], ["mollets", 405, 950, 80, 160],
+];
+const HOMME = `<div class="homme"><img src="homme.webp" alt="">${ZONES.map(([z, cx, cy, l, h]) => {
+  const pct = (v, total) => (v / total * 100).toFixed(2) + "%";
+  l *= 1.5; h *= 1.4; // la tache de lumière déborde un peu pour bien se voir
+  return `<span class="zone" data-zone="${z}" style="left:${pct(cx - l / 2 - CADRE.x, CADRE.l)};top:${pct(cy - h / 2 - CADRE.y, CADRE.h)};width:${pct(l, CADRE.l)};height:${pct(h, CADRE.h)}"></span>`;
+}).join("")}</div>`;
 
 function pageAccueil() {
   const t = totalJour(aujourdhui());
@@ -288,40 +350,44 @@ function pageAccueil() {
   const legende = ANNEAUX.map(a => `
     <div class="leg"><span class="point" style="background:${a.couleur}"></span>
       <span>${a.nom}</span>
-      <b>${arrondi(t[a.cle])} <span class="petit">/ ${c[a.cle]} ${a.unite}</span></b></div>`).join("");
+      <b>${arrondi(t[a.cle])} <span class="petit">/ ${c[a.cle]}</span></b></div>`).join("");
 
   const taille = p.taille ? p.taille + " cm" : "—";
   document.getElementById("contenu").innerHTML = `
-    <div class="salut">
-      <h1>Salut ${p.prenom || ""}</h1>
-      <span class="mode">${MODES[p.mode].nom}</span>
-    </div>
-    <svg class="anneaux" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">${cercles}</g></svg>
-    <div class="carte legende">${legende}</div>
-
-    <div class="carte moi" onclick="aller('jour')">
-      <div class="infos">
-        <div><span class="petit">Prénom</span><br><b>${p.prenom || "—"}</b></div>
-        <div><span class="petit">Âge</span><br><b>${p.age} ans</b></div>
-        <div><span class="petit">Poids</span><br><b>${poidsActuel()} kg</b></div>
-        <div><span class="petit">Taille</span><br><b>${taille}</b></div>
-        <div class="entrer">Ma journée ›</div>
+    <div class="accueil">
+      <div class="salut">
+        <h1>Salut ${p.prenom || ""}</h1>
+        <span class="mode">${MODES[p.mode].nom}</span>
       </div>
-      <div class="cadre-homme">${HOMME}</div>
-    </div>
+      <div class="haut">
+        <svg class="anneaux" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">${cercles}</g></svg>
+        <div class="legende">${legende}</div>
+      </div>
 
-    <div class="rangee gros">
-      <button onclick="aller('mesures')">Mesures</button>
-      <button onclick="aller('aliments')">Aliments</button>
-      <button onclick="aller('profil')">Profil</button>
+      <div class="carte moi" onclick="aller('jour')">
+        <div class="infos">
+          <div><span class="petit">Prénom</span><br><b>${p.prenom || "—"}</b></div>
+          <div><span class="petit">Âge</span><br><b>${p.age} ans</b></div>
+          <div><span class="petit">Poids</span><br><b>${poidsActuel()} kg</b></div>
+          <div><span class="petit">Taille</span><br><b>${taille}</b></div>
+          <div class="entrer">Ma journée ›</div>
+        </div>
+        <div class="cadre-homme">${HOMME}</div>
+      </div>
+
+      <div class="rangee gros">
+        <button onclick="aller('mesures')">Mesures</button>
+        <button onclick="aller('aliments')">Aliments</button>
+        <button onclick="aller('profil')">Profil</button>
+      </div>
     </div>`;
   // On remplit les anneaux juste après l'affichage, pour que ça s'anime
   setTimeout(() => document.querySelectorAll(".anneau").forEach(e => e.style.strokeDashoffset = e.dataset.reste), 60);
   // Les muscles s'allument quand la mesure correspondante a augmenté depuis la première
-  document.querySelectorAll(".homme .mu").forEach(e => {
-    const l = luminositeMuscle(e.dataset.zone);
+  document.querySelectorAll(".homme .zone").forEach(e => {
+    const l = lueurMuscle(e.dataset.zone);
     e.style.opacity = l;
-    if (l > 0.85) e.classList.add("allume");
+    if (l > 0.6) e.classList.add("allume");
   });
 }
 
@@ -337,13 +403,12 @@ function gainMesure(id) {
   if (!dates.length) return null;
   return m[dates[dates.length - 1]] - m[dates[0]];
 }
-// Entre 0.35 (pas de mesure) et 1 (au moins +3 cm gagnés)
-function luminositeMuscle(zone) {
+// Lueur d'une zone : 0 sans mesure, 0.25 avec une mesure, jusqu'à 1 pour +3 cm gagnés
+function lueurMuscle(zone) {
   const id = ZONE_MESURE[zone];
-  if (!id) return 0.5; // abdos, obliques : pas de mesure liée
-  const gain = gainMesure(id);
-  if (gain === null) return 0.35;
-  return 0.6 + 0.4 * Math.min(1, Math.max(0, gain) / 3);
+  const gain = id ? gainMesure(id) : null;
+  if (gain === null) return 0;
+  return 0.25 + 0.75 * Math.min(1, Math.max(0, gain) / 3);
 }
 
 // ---------- Page MESURES ----------
@@ -690,22 +755,95 @@ function remplacerLigne(repas, index) {
 }
 
 // ----- Créer un aliment -----
-function ecranCreer() {
+// pre = valeurs de départ (venant d'un scan par exemple)
+function ecranCreer(pre) {
+  pre = pre || {};
+  const txt = x => String(x === undefined ? "" : x).replace(/"/g, "&quot;");
+  champsModifies = false;
+  modeScan = "choix";
   ouvrir(`
     <h2>Nouvel aliment</h2>
-    <input id="cNom" placeholder="Nom">
+    <input id="cNom" placeholder="Nom (ex : banane)" value="${txt(pre.nom)}" oninput="remplissageAuto()">
+    <p class="petit" id="cEtat">Tape un nom : je remplis les valeurs tout seul.</p>
+    <button class="plein" onclick="scannerPourCreer()">📷 Scanner un code-barres</button>
     <select id="cCat" style="width:100%;margin-top:8px">${CATEGORIES.map(c => `<option>${c}</option>`).join("")}</select>
     <select id="cUnite" style="width:100%;margin-top:8px">
       <option value="g">pour 100 g</option>
       <option value="ml">pour 100 ml</option>
       <option value="pièce">par pièce</option>
     </select>
-    <input id="cKcal" type="number" inputmode="decimal" placeholder="kcal" style="margin-top:8px">
-    <input id="cProt" type="number" inputmode="decimal" placeholder="protéines (g)" style="margin-top:8px">
-    <input id="cGlu" type="number" inputmode="decimal" placeholder="glucides (g)" style="margin-top:8px">
-    <input id="cLip" type="number" inputmode="decimal" placeholder="lipides (g)" style="margin-top:8px">
+    <input id="cKcal" type="number" inputmode="decimal" placeholder="kcal" value="${txt(pre.kcal)}" oninput="champsModifies = true" style="margin-top:8px">
+    <input id="cProt" type="number" inputmode="decimal" placeholder="protéines (g)" value="${txt(pre.prot)}" oninput="champsModifies = true" style="margin-top:8px">
+    <input id="cGlu" type="number" inputmode="decimal" placeholder="glucides (g)" value="${txt(pre.glu)}" oninput="champsModifies = true" style="margin-top:8px">
+    <input id="cLip" type="number" inputmode="decimal" placeholder="lipides (g)" value="${txt(pre.lip)}" oninput="champsModifies = true" style="margin-top:8px">
     <button class="plein vert" onclick="creerAliment()">Créer</button>
     <button class="plein" onclick="fermer()">Annuler</button>`);
+  if (pre.nom) document.getElementById("cEtat").textContent = "Valeurs trouvées pour ce produit (pour 100 g). Vérifie et ajuste si besoin.";
+}
+
+// Remplissage automatique : on attend que tu aies fini de taper, puis on cherche les valeurs
+let champsModifies = false;
+let minuteurAuto = null;
+let versionAuto = 0;
+function remplissageAuto() {
+  clearTimeout(minuteurAuto);
+  const nom = document.getElementById("cNom").value.trim();
+  if (nom.length < 3) return;
+  minuteurAuto = setTimeout(() => trouverValeurs(nom), 800);
+}
+// Enlève les accents et les majuscules pour comparer deux noms
+function simple(texte) {
+  return texte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+// Choisit le résultat qui ressemble le plus au nom tapé.
+// S'il y a plusieurs produits qui portent exactement ce nom (ex : "Mangue"), on prend celui du milieu
+// pour éviter les valeurs bizarres (mangue séchée, par exemple).
+function meilleurResultat(liste, nom) {
+  const mot = simple(nom);
+  const nomSeul = a => simple(a.nom.replace(/\s*\(.*\)\s*$/, ""));            // nom sans la marque
+  const memeNom = liste.filter(a => [mot, mot + "s", mot + "es"].includes(nomSeul(a)));
+  if (memeNom.length >= 3) {
+    memeNom.sort((x, y) => x.kcal - y.kcal);
+    return memeNom[Math.floor(memeNom.length / 2)];
+  }
+  const note = a => {
+    const n = simple(a.nom);
+    let points = 0;
+    if (n === mot || n.startsWith(mot)) points += 3; else if (n.includes(mot)) points += 1;
+    if (!a.nom.includes("(")) points += 2;      // pas de marque
+    return points - n.length / 100;             // à égalité, le nom le plus court
+  };
+  return liste.slice().sort((x, y) => note(y) - note(x))[0];
+}
+async function trouverValeurs(nom) {
+  const version = ++versionAuto;
+  const etatTexte = t => { const z = document.getElementById("cEtat"); if (z && version === versionAuto) z.textContent = t; };
+  if (champsModifies) return;                   // tu as déjà tapé des valeurs : on n'écrase rien
+  etatTexte("Recherche des valeurs…");
+  try {
+    // 1) un aliment qui existe déjà dans ta liste ? 2) sinon Open Food Facts
+    let trouve = etat.aliments.find(a => simple(a.nom).includes(simple(nom)) && a.glu !== undefined);
+    let source = "ta liste";
+    if (!trouve) {
+      const liste = await rechercheOFF(nom, "");
+      trouve = liste.length ? meilleurResultat(liste, nom) : null;
+      source = "Open Food Facts";
+    }
+    if (version !== versionAuto || champsModifies || !document.getElementById("cKcal")) return;
+    if (!trouve) return etatTexte("Rien trouvé : tape les valeurs à la main.");
+    const mettre = (id, v) => document.getElementById(id).value = v;
+    mettre("cKcal", trouve.kcal); mettre("cProt", trouve.prot);
+    mettre("cGlu", trouve.glu || 0); mettre("cLip", trouve.lip || 0);
+    document.getElementById("cUnite").value = trouve.unite;
+    etatTexte(`Valeurs de « ${trouve.nom} » (${source}), ${trouve.unite === "pièce" ? "par pièce" : "pour 100 " + trouve.unite}. Vérifie et ajuste si besoin.`);
+  } catch (e) {
+    etatTexte("Pas de connexion : tape les valeurs à la main.");
+  }
+}
+// Scan depuis l'écran de création : le résultat remplit le formulaire
+function scannerPourCreer() {
+  ecranScan();
+  modeScan = "creer";
 }
 function creerAliment() {
   const nom = document.getElementById("cNom").value.trim();
@@ -967,10 +1105,12 @@ function choisirEnLigne(i) {
 
 // ----- Scan du code-barres avec la caméra (bibliothèque ZXing) -----
 let lecteur = null;
+let modeScan = "choix"; // "choix" = ajouter à un repas, "creer" = remplir le formulaire de création
 function arreterScan() {
   if (lecteur) { lecteur.reset(); lecteur = null; }
 }
 function ecranScan() {
+  modeScan = "choix";
   ouvrir(`
     <h2>Scanner un code-barres</h2>
     <video id="video" playsinline muted style="width:100%;border-radius:14px;background:#000"></video>
@@ -1000,7 +1140,7 @@ async function chercherCode(code) {
   try {
     const donnees = await telecharger(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${CHAMPS_OFF}`);
     const a = donnees.status === 1 ? produitVersAliment(donnees.product) : null;
-    if (a) return ajouterEtChoisir(a);
+    if (a) return modeScan === "creer" ? ecranCreer(a) : ajouterEtChoisir(a);
     ouvrir(`<p>Produit introuvable (ou sans valeurs nutritionnelles).</p>
       <button class="plein" onclick="ecranCreer()">+ Le créer moi-même</button>
       <button class="plein" onclick="fermer()">Fermer</button>`);
