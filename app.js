@@ -1421,7 +1421,8 @@ function completerMuscu() {
   if (!etat.exercices) etat.exercices = [];
   if (!etat.programmes) etat.programmes = [];
   if (!etat.seances) etat.seances = [];
-  if (!etat.repos) etat.repos = 90;
+  if (!etat.repos) etat.repos = 120;
+  if (!etat.reposExo) etat.reposExo = {}; // durée de repos choisie pour chaque exercice
   EXOS_PRETS.forEach(([nom, muscle]) => ajouterExoSiBesoin(nom, muscle));
 }
 completerMuscu();
@@ -1501,7 +1502,7 @@ function importerHevy(input) {
           if (!e) { e = { ex: id, notes: l.exercise_notes || "", series: [] }; exos.push(e); }
           const kg = parseFloat(l.weight_kg) || 0, reps = parseInt(l.reps) || 0;
           if (!kg && !reps) return;
-          e.series.push({ t: l.set_type === "warmup" ? "w" : l.set_type === "failure" ? "f" : "n", kg, reps });
+          e.series.push({ t: l.set_type === "warmup" ? "w" : l.set_type === "failure" ? "f" : l.set_type === "dropset" ? "d" : "n", kg, reps });
         });
         const utiles = exos.filter(e => e.series.length);
         if (!utiles.length) return;
@@ -1725,50 +1726,129 @@ function abandonnerSeance() {
   sauver();
   afficher();
 }
+// Durée de repos écrite comme dans Hevy : "3min 0s", "45s", "Désactivé"
+function texteRepos(sec) {
+  if (!sec) return "Désactivé";
+  return sec >= 60 ? Math.floor(sec / 60) + "min " + (sec % 60) + "s" : sec + "s";
+}
+function reposDe(idEx) {
+  return etat.reposExo[idEx] !== undefined ? etat.reposExo[idEx] : etat.repos;
+}
+// Résumé en haut de la séance : durée, volume (kg soulevés), nombre de séries validées
+function statsSeance() {
+  let volume = 0, nb = 0;
+  etat.seanceEnCours.exos.forEach(e => e.series.forEach(x => {
+    if (!x.ok || x.t === "w") return;
+    nb++;
+    volume += (+x.kg || 0) * (+x.reps || 0);
+  }));
+  return { volume: Math.round(volume), nb };
+}
 function pageSeance() {
   const s = etat.seanceEnCours;
   if (!s) { document.getElementById("contenu").innerHTML = `<h2>Pas de séance en cours</h2>`; return; }
-  let h = `<div class="entete-seance"><h2>${s.titre}</h2><span id="chrono" class="chrono"></span></div>
-    <div class="rangee"><button onclick="changerRepos()">⏱ Repos : ${etat.repos} s</button></div>`;
+  const st = statsSeance();
+  let h = `<h2>${s.titre}</h2>
+    <div class="stats-seance">
+      <div><span class="petit">Durée</span><br><b id="chrono" class="chrono"></b></div>
+      <div><span class="petit">Volume</span><br><b>${st.volume} kg</b></div>
+      <div><span class="petit">Séries</span><br><b>${st.nb}</b></div>
+    </div>`;
   s.exos.forEach((e, i) => {
     const d = dernierePerf(e.ex);
-    let n = 0;
-    h += `<div class="carte exo-seance"><b>${nomExo(e.ex)}</b>
-      ${d ? `<br><span class="petit">Dernière fois (${dateCourte(d.date)}) : ${texteSeries(d.series)}</span>` : ""}
-      <input class="notes" placeholder="Notes" value="${(e.notes || "").replace(/"/g, "&quot;")}" oninput="etat.seanceEnCours.exos[${i}].notes=this.value;sauver()">`;
+    // pour chaque série on retrouve celle de la dernière séance (échauffements avec échauffements, séries avec séries)
+    const avant = d ? { w: d.series.filter(x => x.t === "w"), n: d.series.filter(x => x.t !== "w") } : { w: [], n: [] };
+    let nW = 0, nN = 0;
+    h += `<div class="carte exo-seance"><div class="ligne-titre"><b>${nomExo(e.ex)}</b>
+        <button class="petit-bouton" onclick="menuExo(${i})">⋮</button></div>
+      <div class="rangee"><button onclick="ecranRepos(${i})">⏱ Repos : ${texteRepos(reposDe(e.ex))}</button>
+        <button onclick="basculerNote(${i})">📝 Note</button></div>
+      ${e.notes || e.noteOuverte ? `<input class="notes" placeholder="Note sur cet exercice" value="${(e.notes || "").replace(/"/g, "&quot;")}" oninput="etat.seanceEnCours.exos[${i}].notes=this.value;sauver()">` : ""}
+      <div class="serie entete"><span>Série</span><span>Précédent</span><span>kg</span><span>reps</span><span></span></div>`;
     e.series.forEach((x, j) => {
-      if (x.t !== "w") n++;
+      const prec = x.t === "w" ? avant.w[nW++] : avant.n[nN++];
+      const num = x.t === "w" ? "É" : x.t === "d" ? "D" : x.t === "f" ? "Éch" : nN;
       h += `<div class="serie ${x.ok ? "fait" : ""}">
-        <button class="type" onclick="typeSerie(${i},${j})">${x.t === "w" ? "É" : x.t === "f" ? "Éch" : n}</button>
+        <button class="type" onclick="menuSerie(${i},${j})">${num}</button>
+        <span class="prec">${prec ? ecrireKg(prec.kg) + "kg × " + prec.reps : "—"}</span>
         <input type="number" inputmode="decimal" placeholder="kg" value="${x.kg}" oninput="majSerie(${i},${j},'kg',this.value)">
         <input type="number" inputmode="numeric" placeholder="reps" value="${x.reps}" oninput="majSerie(${i},${j},'reps',this.value)">
         <button class="ok" onclick="validerSerie(${i},${j})">✓</button></div>`;
     });
-    h += `<div class="rangee"><button onclick="ajouterSerie(${i})">+ Série</button>
-      <button onclick="retirerSerie(${i})">− Série</button>
-      <button onclick="retirerExoSeance(${i})">Retirer l'exercice</button></div></div>`;
+    h += `<button class="plein" onclick="ajouterSerie(${i})">+ Ajouter une série</button></div>`;
   });
   h += `<button class="plein" onclick="ecranChoixExo(ajouterExoSeance)">+ Ajouter un exercice</button>
     <button class="plein vert" onclick="finirSeance()">Terminer la séance</button>
-    <div style="height:70px"></div>`;
+    <button class="plein" onclick="abandonnerSeance()">Abandonner la séance</button>
+    <div style="height:90px"></div>`;
   document.getElementById("contenu").innerHTML = h;
   majChrono();
+}
+function basculerNote(i) {
+  const e = etat.seanceEnCours.exos[i];
+  e.noteOuverte = !e.noteOuverte;
+  afficher();
+}
+// Choisir la durée de repos d'un exercice (retenue pour les prochaines séances)
+function ecranRepos(i) {
+  const e = etat.seanceEnCours.exos[i];
+  const choix = [0, 15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 270, 300, 360, 420, 480, 540, 600];
+  const actuel = reposDe(e.ex);
+  ouvrir(`<h2>Temps de repos</h2><p class="petit">${nomExo(e.ex)}</p>
+    <div class="grille-repos">${choix.map(c => `<button class="${c === actuel ? "choisi" : ""}" onclick="choisirRepos(${i},${c})">${c ? texteRepos(c) : "Désactivé"}</button>`).join("")}</div>
+    <div class="rangee"><input id="reposMin" type="number" inputmode="decimal" placeholder="Autre durée (minutes)"><button onclick="choisirRepos(${i}, Math.round(parseFloat(document.getElementById('reposMin').value.replace(',', '.')) * 60) || 0)">OK</button></div>`);
+}
+function choisirRepos(i, sec) {
+  etat.reposExo[etat.seanceEnCours.exos[i].ex] = sec;
+  sauver();
+  fermer();
+}
+// Menu "⋮" d'un exercice
+function menuExo(i) {
+  ouvrir(`<h2>${nomExo(etat.seanceEnCours.exos[i].ex)}</h2>
+    <button class="plein" onclick="deplacerExo(${i},-1)">↑ Monter</button>
+    <button class="plein" onclick="deplacerExo(${i},1)">↓ Descendre</button>
+    <button class="plein" onclick="ecranChoixExo(id => remplacerExo(${i}, id))">⇄ Remplacer l'exercice</button>
+    <button class="plein" onclick="retirerExoSeance(${i});fermer()">✕ Retirer l'exercice</button>`);
+}
+function deplacerExo(i, sens) {
+  const l = etat.seanceEnCours.exos, j = i + sens;
+  if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]];
+  sauver();
+  fermer();
+}
+function remplacerExo(i, idEx) {
+  etat.seanceEnCours.exos[i] = nouvelExoSeance(idEx);
+  sauver();
+  afficher();
+}
+// Menu d'une série : changer son type ou la supprimer
+function menuSerie(i, j) {
+  const t = etat.seanceEnCours.exos[i].series[j].t;
+  const types = [["n", "Série normale"], ["w", "Échauffement"], ["d", "Dégressive (drop set)"], ["f", "Échec"]];
+  ouvrir(`<h2>Type de série</h2>` + types.map(([c, nom]) => `<button class="plein ${c === t ? "vert" : ""}" onclick="typeSerie(${i},${j},'${c}')">${nom}</button>`).join("") +
+    `<button class="plein" onclick="supprimerSerie(${i},${j})">🗑 Supprimer cette série</button>`);
+}
+function supprimerSerie(i, j) {
+  etat.seanceEnCours.exos[i].series.splice(j, 1);
+  sauver();
+  fermer();
 }
 function majSerie(i, j, champ, valeur) {
   etat.seanceEnCours.exos[i].series[j][champ] = valeur === "" ? "" : parseFloat(valeur.replace(",", "."));
   sauver();
 }
-// Le bouton à gauche change le type : normale -> échauffement -> échec
-function typeSerie(i, j) {
-  const x = etat.seanceEnCours.exos[i].series[j];
-  x.t = x.t === "n" ? "w" : x.t === "w" ? "f" : "n";
-  sauver(); afficher();
+function typeSerie(i, j, t) {
+  etat.seanceEnCours.exos[i].series[j].t = t;
+  sauver();
+  fermer();
 }
 function validerSerie(i, j) {
   const x = etat.seanceEnCours.exos[i].series[j];
   x.ok = !x.ok;
   sauver();
-  if (x.ok) lancerRepos(x.t === "w" ? 45 : etat.repos);
+  const repos = reposDe(etat.seanceEnCours.exos[i].ex);
+  if (x.ok && repos) lancerRepos(x.t === "w" ? Math.min(45, repos) : repos);
   afficher();
 }
 function ajouterSerie(i) {
@@ -1777,22 +1857,12 @@ function ajouterSerie(i) {
   e.series.push({ t: "n", kg: der ? der.kg : "", reps: der ? der.reps : "", ok: false });
   sauver(); afficher();
 }
-function retirerSerie(i) {
-  const e = etat.seanceEnCours.exos[i];
-  if (e.series.length > 1) e.series.pop();
-  sauver(); afficher();
-}
 function retirerExoSeance(i) {
   etat.seanceEnCours.exos.splice(i, 1);
   sauver(); afficher();
 }
 function ajouterExoSeance(idEx) {
   etat.seanceEnCours.exos.push(nouvelExoSeance(idEx));
-  sauver(); afficher();
-}
-function changerRepos() {
-  const choix = [60, 90, 120, 180];
-  etat.repos = choix[(choix.indexOf(etat.repos) + 1) % choix.length];
   sauver(); afficher();
 }
 function finirSeance() {
@@ -1819,9 +1889,10 @@ function majChrono() {
   const sec = Math.floor((Date.now() - etat.seanceEnCours.debut) / 1000);
   c.textContent = Math.floor(sec / 3600) + ":" + String(Math.floor(sec / 60) % 60).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
 }
-let reposFin = 0, sonRepos = null;
+let reposFin = 0, reposTotal = 1, sonRepos = null;
 function lancerRepos(secondes) {
   reposFin = Date.now() + secondes * 1000;
+  reposTotal = secondes;
   // le son doit être préparé pendant un toucher de l'utilisateur (règle de l'iPhone)
   if (!sonRepos && window.AudioContext) sonRepos = new AudioContext();
   if (sonRepos && sonRepos.state === "suspended") sonRepos.resume();
@@ -1833,8 +1904,8 @@ function barreRepos() {
   if (!b) {
     b = document.createElement("div");
     b.id = "repos";
-    b.innerHTML = `<span id="reposTemps"></span>
-      <button onclick="reposFin-=15000">−15</button><button onclick="reposFin+=15000">+15</button><button onclick="reposFin=0">Passer</button>`;
+    b.innerHTML = `<div id="reposProgres"></div><span id="reposTemps"></span>
+      <button onclick="reposFin-=15000">−15</button><button onclick="reposFin+=15000;reposTotal+=15">+15</button><button onclick="reposFin=0">Passer</button>`;
     document.body.appendChild(b);
   }
   return b;
@@ -1853,7 +1924,8 @@ setInterval(() => {
   const reste = Math.ceil((reposFin - Date.now()) / 1000);
   if (reste <= 0) { reposFin = 0; b.style.display = "none"; bip(); return; }
   b.style.display = "flex";
-  document.getElementById("reposTemps").textContent = "⏱ Repos " + Math.floor(reste / 60) + ":" + String(reste % 60).padStart(2, "0");
+  document.getElementById("reposTemps").textContent = Math.floor(reste / 60) + ":" + String(reste % 60).padStart(2, "0");
+  document.getElementById("reposProgres").style.width = Math.min(100, (1 - reste / reposTotal) * 100) + "%";
 }, 250);
 
 

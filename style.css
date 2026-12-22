@@ -240,3 +240,18 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
   align-items: center; gap: 6px; background: #1a1a20; border: 1px solid var(--or); border-radius: 14px; padding: 8px 12px; }
 #repos span { flex: 1; font-weight: bold; font-variant-numeric: tabular-nums; }
 #repos button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
+
+/* ----- Séance façon Hevy ----- */
+.stats-seance { display: flex; justify-content: space-between; padding: 10px 4px 14px; border-bottom: 1px solid var(--ligne); margin-bottom: 10px; }
+.ligne-titre { display: flex; justify-content: space-between; align-items: center; color: var(--or); }
+.serie { display: grid; grid-template-columns: 46px 1fr 1fr 1fr 46px; gap: 6px; align-items: center; }
+.serie.entete { color: var(--gris); font-size: 12px; text-align: center; margin-top: 10px; }
+.serie .prec { color: var(--gris); font-size: 13px; text-align: center; }
+.serie.fait { background: rgba(34, 197, 94, .15); border-radius: 10px; }
+.grille-repos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 10px 0; }
+.grille-repos button { min-height: 40px; padding: 4px; font-size: 14px; }
+.grille-repos button.choisi { background: var(--or); color: #000; border-color: var(--or); }
+#repos { overflow: hidden; }
+#reposProgres { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 107, 94, .25); transition: width .25s linear; }
+#repos > button, #repos > span { position: relative; }
+#repos span { font-size: 22px; text-align: center; }
