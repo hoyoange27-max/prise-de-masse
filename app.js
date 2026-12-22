@@ -1773,7 +1773,8 @@ function pageSeance() {
     });
     h += `<button class="plein" onclick="ajouterSerie(${i})">+ Ajouter une série</button></div>`;
   });
-  h += `<button class="plein" onclick="ecranChoixExo(ajouterExoSeance)">+ Ajouter un exercice</button>
+  h += `<button class="plein" onclick="basculerVerrou()">🔒 Écran verrouillé : ${etat.ecranVerrou ? "activé" : "désactivé"}</button>
+    <button class="plein" onclick="ecranChoixExo(ajouterExoSeance)">+ Ajouter un exercice</button>
     <button class="plein vert" onclick="finirSeance()">Terminer la séance</button>
     <button class="plein" onclick="abandonnerSeance()">Abandonner la séance</button>
     <div style="height:90px"></div>`;
@@ -1844,7 +1845,7 @@ function validerSerie(i, j) {
   x.ok = !x.ok;
   sauver();
   const repos = reposDe(etat.seanceEnCours.exos[i].ex);
-  if (x.ok && repos) lancerRepos(x.t === "w" ? Math.min(45, repos) : repos);
+  if (x.ok && repos) lancerRepos(x.t === "w" ? Math.min(45, repos) : repos, i, j);
   afficher();
 }
 function ajouterSerie(i) {
@@ -1886,9 +1887,10 @@ function majChrono() {
   c.textContent = Math.floor(sec / 3600) + ":" + String(Math.floor(sec / 60) % 60).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
 }
 let reposFin = 0, reposTotal = 1, sonRepos = null;
-function lancerRepos(secondes) {
+function lancerRepos(secondes, i, j) {
   reposFin = Date.now() + secondes * 1000;
   reposTotal = secondes;
+  if (verrouActif()) demarrerVerrou(i, j);
   // le son doit être préparé pendant un toucher de l'utilisateur (règle de l'iPhone)
   if (!sonRepos && window.AudioContext) sonRepos = new AudioContext();
   if (sonRepos && sonRepos.state === "suspended") sonRepos.resume();
@@ -1901,7 +1903,7 @@ function barreRepos() {
     b = document.createElement("div");
     b.id = "repos";
     b.innerHTML = `<div id="reposProgres"></div><span id="reposTemps"></span>
-      <button onclick="reposFin-=15000">−15</button><button onclick="reposFin+=15000;reposTotal+=15">+15</button><button onclick="reposFin=0">Passer</button>`;
+      <button onclick="ajusterRepos(-15)">−15</button><button onclick="ajusterRepos(15)">+15</button><button onclick="reposFin=0">Passer</button>`;
     document.body.appendChild(b);
   }
   return b;
@@ -1916,9 +1918,9 @@ function bip() {
 }
 setInterval(() => {
   const b = barreRepos();
-  if (!reposFin) { b.style.display = "none"; return; }
+  if (!reposFin) { b.style.display = "none"; if (verrouOuvert) arreterVerrou(); return; }
   const reste = Math.ceil((reposFin - Date.now()) / 1000);
-  if (reste <= 0) { reposFin = 0; b.style.display = "none"; bip(); return; }
+  if (reste <= 0) { reposFin = 0; b.style.display = "none"; bip(); if (verrouOuvert) sonnerVerrou(); return; }
   b.style.display = "flex";
   document.getElementById("reposTemps").textContent = Math.floor(reste / 60) + ":" + String(reste % 60).padStart(2, "0");
   document.getElementById("reposProgres").style.width = Math.min(100, (1 - reste / reposTotal) * 100) + "%";
@@ -2105,6 +2107,92 @@ function peindreTous() {
   document.querySelectorAll("canvas.muscles").forEach(c => {
     peindreMuscles(c, c.dataset.src, JSON.parse(c.dataset.zones || "[]"));
   });
+}
+
+/* ----- Écran verrouillé : le chrono et la prochaine série s'affichent comme un lecteur de musique -----
+   Une appli web ne peut pas faire la "Live Activity" de Hevy. Astuce : on joue un son silencieux, et l'iPhone
+   affiche alors sur l'écran verrouillé le titre (l'exercice), le texte (la prochaine série) et une barre de
+   progression (le repos), avec des boutons -15 s / +15 s / suivant (= passer le repos).
+   Inconvénient : pendant le repos, ça remplace le lecteur de musique. C'est donc désactivé par défaut. */
+let verrouOuvert = false, lecteurVerrou = null, sonSilence = "", sonBip = "";
+function verrouActif() { return !!etat.ecranVerrou && "mediaSession" in navigator; }
+function basculerVerrou() {
+  if (!etat.ecranVerrou && !confirm("Pendant le repos, l'écran verrouillé affichera ton chrono et la prochaine série À LA PLACE de ta musique (elle sera mise en pause). Activer ?")) return;
+  etat.ecranVerrou = !etat.ecranVerrou;
+  sauver();
+  afficher();
+}
+// Fabrique un petit fichier son (WAV) : silence si freq = 0, sinon un bip
+function fichierSon(secondes, freq) {
+  const taux = 8000, n = Math.floor(taux * secondes);
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const texte = (pos, t) => [...t].forEach((c, k) => v.setUint8(pos + k, c.charCodeAt(0)));
+  texte(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); texte(8, "WAVEfmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, taux, true); v.setUint32(28, taux * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); texte(36, "data"); v.setUint32(40, n * 2, true);
+  for (let k = 0; k < n; k++) v.setInt16(44 + k * 2, freq ? Math.sin(2 * Math.PI * freq * k / taux) * 9000 : 0, true);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+// La prochaine série pas encore validée, après celle qu'on vient de faire (i, j)
+function prochaineSerie(i, j) {
+  const s = etat.seanceEnCours;
+  for (let a = i || 0; a < s.exos.length; a++) {
+    const e = s.exos[a];
+    for (let b = (a === (i || 0) ? (j === undefined ? 0 : j + 1) : 0); b < e.series.length; b++) {
+      const x = e.series[b];
+      if (x.ok) continue;
+      const detail = x.kg || x.reps ? " (" + ecrireKg(+x.kg || 0) + " kg × " + (x.reps || 0) + " répét.)" : "";
+      return { titre: nomExo(e.ex), texte: "Suivante : " + (b + 1) + " sur " + e.series.length + detail };
+    }
+  }
+  return { titre: "Dernière série faite", texte: "Tu peux terminer ta séance" };
+}
+function demarrerVerrou(i, j) {
+  if (!lecteurVerrou) lecteurVerrou = new Audio();
+  sonSilence = sonSilence || fichierSon(1, 0);
+  lecteurVerrou.loop = true;
+  lecteurVerrou.onended = null;
+  lecteurVerrou.src = sonSilence;
+  lecteurVerrou.play().catch(() => {});
+  verrouOuvert = true;
+  const p = prochaineSerie(i, j);
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: p.titre, artist: p.texte, album: "Repos",
+    artwork: [{ src: "icon-192.png", sizes: "192x192", type: "image/png" }],
+  });
+  const action = (nom, f) => { try { navigator.mediaSession.setActionHandler(nom, f); } catch (e) {} };
+  action("seekbackward", () => ajusterRepos(-15));
+  action("seekforward", () => ajusterRepos(15));
+  action("nexttrack", () => { reposFin = 0; });
+  action("pause", () => { reposFin = 0; });
+  action("play", () => {});
+  majPositionVerrou();
+}
+// Met à jour la barre de progression de l'écran verrouillé
+function majPositionVerrou() {
+  if (!verrouOuvert || !navigator.mediaSession.setPositionState) return;
+  const reste = Math.max(0, (reposFin - Date.now()) / 1000);
+  try { navigator.mediaSession.setPositionState({ duration: reposTotal, position: Math.min(reposTotal, Math.max(0, reposTotal - reste)), playbackRate: 1 }); } catch (e) {}
+}
+function ajusterRepos(sec) {
+  if (!reposFin) return;
+  reposFin += sec * 1000;
+  if (sec > 0) reposTotal += sec;
+  majPositionVerrou();
+}
+// Fin du repos : un bip, puis on rend la main au lecteur de musique
+function sonnerVerrou() {
+  verrouOuvert = false;
+  sonBip = sonBip || fichierSon(0.5, 880);
+  lecteurVerrou.loop = false;
+  lecteurVerrou.src = sonBip;
+  lecteurVerrou.onended = () => { lecteurVerrou.pause(); navigator.mediaSession.metadata = null; };
+  lecteurVerrou.play().catch(() => {});
+}
+function arreterVerrou() {
+  verrouOuvert = false;
+  if (lecteurVerrou) lecteurVerrou.pause();
+  navigator.mediaSession.metadata = null;
 }
 
 // ---------- Démarrage (tout à la fin : tout le code ci-dessus doit être chargé avant le premier affichage) ----------
