@@ -297,7 +297,7 @@ document.addEventListener("touchend", e => {
 let transitionEnCours = false;
 function afficher(animation) {
   const dessiner = () => {
-    const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil, muscu: pageMuscu, seances: pageSeances, seance: pageSeance, exercices: pageExercices };
+    const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil, muscu: pageMuscu, seance: pageSeance, exercices: pageExercices };
     ecrans[page]();
     if (animation) window.scrollTo(0, 0); // un nouvel écran démarre en haut (sans animation = simple mise à jour : on reste où on est)
     peindreTous();
@@ -1565,15 +1565,8 @@ function pageMuscu() {
   h += `<button class="plein vert" onclick="creerProgramme()">+ Nouveau programme</button>
     <button class="plein" onclick="aller('exercices')">Mes exercices</button>
     <p class="petit">Les muscles du personnage s'allument selon tes séries des 7 derniers jours.</p>
-    <div class="categorie">Dernières séances</div>`;
-  const dernieres = etat.seances.slice(-6).reverse();
-  if (!dernieres.length) h += `<p class="petit">Aucune séance pour l'instant.</p>`;
-  dernieres.forEach(s => {
-    h += `<div class="ligne" onclick="ecranSeanceFaite('${s.id}')"><span><b>${s.titre}</b><br><span class="petit">${s.exos.length} exercices</span></span>
-      <span class="petit">${dateCourte(s.debut)}</span></div>`;
-  });
-  h += `<button class="plein" onclick="aller('seances')">Tout l'historique</button>
-    <div class="carte"><b>Import Hevy</b>
+`;
+  h += `<div class="carte"><b>Import Hevy</b>
       <p class="petit">Dans Hevy : Profil → Paramètres → Exporter les données (fichier CSV).</p>
       <button class="plein" onclick="document.getElementById('fichierHevy').click()">Importer mon CSV Hevy</button>
       <input type="file" id="fichierHevy" accept=".csv,text/csv" style="display:none" onchange="importerHevy(this)">
@@ -1586,16 +1579,6 @@ function recalculerProgrammes() {
   sauver();
   afficher();
 }
-function ecranSeanceFaite(id) {
-  const s = etat.seances.find(x => x.id === id);
-  let h = `<h2>${s.titre}</h2><p class="petit">${new Date(s.debut).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · ${Math.round((s.fin - s.debut) / 60000)} min</p>`;
-  s.exos.forEach(e => {
-    h += `<div class="carte"><b>${nomExo(e.ex)}</b><br><span class="petit">${e.series.map(x => (x.t === "w" ? "(échauf.) " : "") + ecrireKg(x.kg) + "×" + x.reps + (x.t === "f" ? " (échec)" : "")).join(" · ")}</span>
-      ${e.notes ? `<br><span class="petit">📝 ${e.notes}</span>` : ""}</div>`;
-  });
-  ouvrir(h + `<button class="plein" onclick="fermer()">Fermer</button>`);
-}
-
 /* ----- Programmes ----- */
 function creerProgramme() {
   ouvrir(`<h2>Nouveau programme</h2>
@@ -2003,20 +1986,6 @@ function ecranExo(id) {
   ouvrir(h + `<button class="plein" onclick="fermer()">Fermer</button>`);
   const c = document.getElementById("courbeExo");
   if (c) dessinerCourbe(c, fois.map(s => ({ x: s.debut, y: records(id, s.exos.find(e => e.ex === id).series).kg })), "#22d3ee");
-}
-
-// Historique complet, mois par mois
-function pageSeances() {
-  let h = `<h2>Historique</h2>`;
-  if (!etat.seances.length) h += `<p class="petit">Aucune séance.</p>`;
-  let mois = "";
-  etat.seances.slice().reverse().forEach(s => {
-    const m = new Date(s.debut).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-    if (m !== mois) { mois = m; h += `<div class="categorie">${m}</div>`; }
-    h += `<div class="ligne" onclick="ecranSeanceFaite('${s.id}')"><span><b>${s.titre}</b><br><span class="petit">${s.exos.length} exercices</span></span>
-      <span class="petit">${dateCourte(s.debut)}</span></div>`;
-  });
-  document.getElementById("contenu").innerHTML = h;
 }
 
 // Quel muscle de l'appli correspond à quelle zone du personnage
