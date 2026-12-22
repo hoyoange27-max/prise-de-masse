@@ -326,27 +326,61 @@ const ANNEAUX = [
   { cle: "lip",  nom: "Lipides",   couleur: "#a78bfa", unite: "g" },
 ];
 
-// Le mannequin est une image (créée avec Gemini, fond noir). Par-dessus, des taches de lumière
-// s'allument sur les muscles dont la mesure a augmenté.
-// Image du mannequin : 362 x 1000 pixels (pas de rognage supplémentaire).
-const CADRE = { x: 0, y: 0, l: 362, h: 1000 };
-// [zone, centre x, centre y, largeur, hauteur] en pixels de l'image
+// Le personnage est fait de 30 images (un tour complet, une image tous les 12°), créées avec Gemini.
+// On change d'image quand on glisse le doigt dessus : ça le fait tourner sur lui-même.
+const NB_IMAGES = 30;
+let imageHomme = 0; // 0 = de face
+// Taille des images : 240 x 619 pixels. Les taches de lumière sont placées sur la vue de FACE.
+const CADRE = { x: 0, y: 0, l: 480, h: 1238 };
+// [zone, centre x, centre y, largeur, hauteur] (mêmes unités que CADRE)
 const ZONES = [
-  ["epaules", 62, 205, 100, 80], ["epaules", 305, 205, 100, 80],
-  ["trapezes", 130, 180, 70, 45], ["trapezes", 240, 180, 70, 45],
-  ["pectoraux", 135, 255, 100, 70], ["pectoraux", 230, 255, 100, 70],
-  ["bras", 50, 340, 55, 130], ["bras", 318, 330, 55, 130],
-  ["avant-bras", 38, 480, 50, 130], ["avant-bras", 330, 490, 50, 130],
-  ["abdos", 183, 350, 100, 130],
-  ["obliques", 115, 360, 45, 100], ["obliques", 255, 360, 45, 100],
-  ["cuisses", 135, 650, 90, 220], ["cuisses", 235, 650, 90, 220],
-  ["mollets", 120, 880, 65, 170], ["mollets", 255, 880, 65, 170],
+  ["epaules", 85, 290, 100, 80], ["epaules", 395, 290, 100, 80],
+  ["trapezes", 190, 250, 70, 45], ["trapezes", 290, 250, 70, 45],
+  ["pectoraux", 185, 330, 110, 80], ["pectoraux", 300, 330, 110, 80],
+  ["bras", 75, 440, 60, 150], ["bras", 410, 440, 60, 150],
+  ["avant-bras", 50, 600, 55, 150], ["avant-bras", 435, 600, 55, 150],
+  ["abdos", 240, 440, 110, 150],
+  ["obliques", 150, 470, 45, 100], ["obliques", 330, 470, 45, 100],
+  ["cuisses", 170, 830, 110, 230], ["cuisses", 315, 830, 110, 230],
+  ["mollets", 140, 1030, 70, 170], ["mollets", 350, 1030, 70, 170],
 ];
-const HOMME = `<div class="homme"><img src="homme.webp" alt="">${ZONES.map(([z, cx, cy, l, h]) => {
+const HOMME = `<div class="homme"><img src="homme/00.webp" alt=""><div class="zones">${ZONES.map(([z, cx, cy, l, h]) => {
   const pct = (v, total) => (v / total * 100).toFixed(2) + "%";
   l *= 1.5; h *= 1.4; // la tache de lumière déborde un peu pour bien se voir
   return `<span class="zone" data-zone="${z}" style="left:${pct(cx - l / 2 - CADRE.x, CADRE.l)};top:${pct(cy - h / 2 - CADRE.y, CADRE.h)};width:${pct(l, CADRE.l)};height:${pct(h, CADRE.h)}"></span>`;
-}).join("")}</div>`;
+}).join("")}</div></div>`;
+
+// Affiche l'image numéro n du tour (0 à 29). Les lueurs ne se voient que quand il est presque de face.
+function montrerImage(n) {
+  imageHomme = (n % NB_IMAGES + NB_IMAGES) % NB_IMAGES;
+  const img = document.querySelector(".homme img");
+  if (!img) return;
+  img.src = "homme/" + String(imageHomme).padStart(2, "0") + ".webp";
+  const ecart = Math.min(imageHomme, NB_IMAGES - imageHomme); // distance à la vue de face
+  document.querySelector(".homme .zones").style.opacity = ecart == 0 ? 1 : ecart == 1 ? 0.4 : 0;
+}
+
+// Glisser le doigt (ou la souris) sur le personnage = le faire tourner
+function activerRotation() {
+  const cadre = document.querySelector(".cadre-homme");
+  if (!cadre) return;
+  // On charge toutes les images à l'avance pour que la rotation soit fluide
+  for (let i = 0; i < NB_IMAGES; i++) new Image().src = "homme/" + String(i).padStart(2, "0") + ".webp";
+  let departX = 0, departImage = 0, glisse = false, actif = false;
+  cadre.addEventListener("pointerdown", e => { actif = true; glisse = false; departX = e.clientX; departImage = imageHomme; cadre.setPointerCapture(e.pointerId); });
+  cadre.addEventListener("pointermove", e => {
+    if (!actif) return;
+    const dx = e.clientX - departX;
+    if (Math.abs(dx) > 6) glisse = true;
+    if (glisse) montrerImage(departImage - Math.round(dx / 7)); // glisser vers la gauche = tourner
+  });
+  const fin = () => { actif = false; };
+  cadre.addEventListener("pointerup", fin);
+  cadre.addEventListener("pointercancel", fin);
+  // Si on a glissé, ce n'est pas un clic : on n'ouvre pas « Ma journée »
+  cadre.addEventListener("click", e => { if (glisse) { e.stopPropagation(); glisse = false; } });
+  montrerImage(imageHomme);
+}
 
 // Dessine les 4 anneaux : un cercle par valeur, de l'extérieur vers l'intérieur
 function cerclesAnneaux(t, c) {
@@ -448,6 +482,7 @@ function pageAccueil() {
     e.style.opacity = l;
     if (l > 0.6) e.classList.add("allume");
   });
+  activerRotation();
 }
 
 // Quelle mesure correspond à quelle zone du corps
