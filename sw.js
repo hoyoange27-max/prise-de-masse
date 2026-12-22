@@ -1,5 +1,5 @@
 // Service worker : garde les fichiers en cache pour que l'appli marche hors ligne
-const NOM = "masse-v23"; // à changer à chaque mise à jour de l'appli
+const NOM = "masse-v24"; // à changer à chaque mise à jour de l'appli
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "zxing.min.js", ...Array.from({ length: 30 }, (_, i) => "homme/" + String(i).padStart(2, "0") + ".webp"), "manifest.json", "icon-192.png", "icon-512.png"];
 
 // Installation : on télécharge les fichiers neufs (cache: "reload" = pas de vieille copie)

@@ -1753,6 +1753,7 @@ function pageSeance() {
       <div><span class="petit">Durée</span><br><b id="chrono" class="chrono"></b></div>
       <div><span class="petit">Volume</span><br><b>${st.volume} kg</b></div>
       <div><span class="petit">Séries</span><br><b>${st.nb}</b></div>
+      ${schemaMuscles(s.exos.map(e => (exercice(e.ex) || {}).muscle))}
     </div>`;
   s.exos.forEach((e, i) => {
     const d = dernierePerf(e.ex);
@@ -1993,7 +1994,7 @@ function dessinerCourbe(canvas, points, couleur) {
 function ecranExo(id) {
   const fois = etat.seances.filter(s => s.exos.some(e => e.ex === id));
   const r = records(id);
-  let h = `<h2>${nomExo(id)}</h2>`;
+  let h = `<h2>${nomExo(id)}</h2><div class="schema-exo">${schemaMuscles([exercice(id).muscle])}<span class="petit">Muscle travaillé : ${exercice(id).muscle}</span></div>`;
   if (!fois.length) h += `<p class="petit">Pas encore fait.</p>`;
   else {
     h += `<div class="carte"><b>🏆 Records</b><br>
@@ -2043,3 +2044,34 @@ function lueurEntrainement(zone) {
 // ---------- Démarrage (tout à la fin : tout le code ci-dessus doit être chargé avant le premier affichage) ----------
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 afficher();
+
+
+/* ----- Schéma des muscles travaillés (comme dans Hevy) : vue de face + vue de dos ----- */
+// [muscle, centre x, centre y, largeur, hauteur] (mêmes unités que CADRE). ZONES_FACE : image 00, ZONES_DOS : image 17 (vue de dos)
+const ZONES_FACE = [
+  ["Épaules", 85, 290, 100, 80], ["Épaules", 395, 290, 100, 80],
+  ["Pectoraux", 185, 330, 110, 80], ["Pectoraux", 300, 330, 110, 80],
+  ["Biceps", 75, 440, 60, 150], ["Biceps", 410, 440, 60, 150],
+  ["Avant-bras", 50, 600, 55, 150], ["Avant-bras", 435, 600, 55, 150],
+  ["Abdos", 240, 440, 110, 150], ["Abdos", 150, 470, 45, 100], ["Abdos", 330, 470, 45, 100],
+  ["Jambes", 170, 830, 110, 230], ["Jambes", 315, 830, 110, 230], ["Jambes", 140, 1030, 70, 170], ["Jambes", 350, 1030, 70, 170],
+];
+const ZONES_DOS = [
+  ["Épaules", 110, 290, 100, 80], ["Épaules", 400, 295, 100, 80],
+  ["Dos", 260, 260, 150, 90], ["Dos", 150, 400, 120, 160], ["Dos", 350, 400, 120, 160],
+  ["Triceps", 60, 440, 60, 160], ["Triceps", 410, 440, 60, 160],
+  ["Avant-bras", 40, 600, 55, 150], ["Avant-bras", 410, 600, 55, 150],
+  ["Jambes", 240, 640, 250, 130], ["Jambes", 160, 800, 110, 200], ["Jambes", 320, 800, 110, 200], ["Jambes", 165, 955, 70, 150], ["Jambes", 350, 945, 70, 150],
+];
+// Une silhouette (face ou dos) avec les muscles de la liste "muscles" allumés
+function silhouette(image, zones, muscles) {
+  const pct = (v, total) => (v / total * 100).toFixed(2) + "%";
+  const taches = zones.filter(([m]) => muscles.includes(m)).map(([, cx, cy, l, h]) => {
+    l *= 1.5; h *= 1.4;
+    return `<span class="zone" style="left:${pct(cx - l / 2, CADRE.l)};top:${pct(cy - h / 2, CADRE.h)};width:${pct(l, CADRE.l)};height:${pct(h, CADRE.h)}"></span>`;
+  }).join("");
+  return `<div class="mini-homme"><img src="homme/${image}.webp" alt="">${taches}</div>`;
+}
+function schemaMuscles(muscles) {
+  return `<div class="schema">${silhouette("00", ZONES_FACE, muscles)}${silhouette("17", ZONES_DOS, muscles)}</div>`;
+}
