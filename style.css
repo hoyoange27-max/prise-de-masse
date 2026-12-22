@@ -270,3 +270,10 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
 .stats-seance > div:not(.schema) { flex: 1; min-width: 0; }
 .schema { flex: none; margin-left: auto; }
 .mini-homme { height: 110px; }
+
+/* Séance : chiffres sur une ligne, silhouettes centrées en dessous (largeur explicite, sans surprise sur iPhone) */
+.stats-seance { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 4px 12px; border-bottom: none; margin-bottom: 0; }
+.stats-seance > div { min-width: 0; }
+.schema { display: flex; justify-content: center; gap: 14px; align-items: flex-end; margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--ligne); }
+.mini-homme { position: relative; flex: none; height: 150px; width: 58px; }
+.schema-exo .mini-homme { height: 150px; width: 58px; }
