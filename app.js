@@ -287,16 +287,32 @@ document.addEventListener("touchend", e => {
   setTimeout(() => { if (Date.now() - dernierRetour > 400) retour(); }, 150);
 }, { passive: true });
 // animation = "entree" ou "sortie" quand on change d'écran, rien sinon
+// Sur les iPhone récents (iOS 18+), startViewTransition fait grandir / rétrécir les éléments qui
+// ont le même "view-transition-name" dans l'ancien et le nouvel écran (voir style.css).
+// Sur les autres téléphones, on garde une simple animation de zoom.
+let transitionEnCours = false;
 function afficher(animation) {
-  const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil };
-  ecrans[page]();
-  const main = document.getElementById("contenu");
-  main.dataset.page = page;
-  if (page !== "accueil") main.insertAdjacentHTML("afterbegin", `<button class="retour" onclick="retour()">‹ Retour</button>`);
-  if (animation) {
-    main.className = "";
-    void main.offsetWidth; // oblige le navigateur à relancer l'animation
-    main.className = animation;
+  const dessiner = () => {
+    const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil };
+    ecrans[page]();
+    const main = document.getElementById("contenu");
+    main.dataset.page = page;
+    if (page !== "accueil") main.insertAdjacentHTML("afterbegin", `<button class="retour" onclick="retour()">‹ Retour</button>`);
+    if (animation) {
+      main.className = "";
+      void main.offsetWidth; // oblige le navigateur à relancer l'animation
+      main.className = animation;
+    }
+  };
+  if (animation && document.startViewTransition) {
+    transitionEnCours = true;
+    document.documentElement.dataset.sens = animation;
+    document.startViewTransition(dessiner).finished.finally(() => {
+      transitionEnCours = false;
+      delete document.documentElement.dataset.sens;
+    });
+  } else {
+    dessiner();
   }
 }
 
@@ -349,11 +365,30 @@ function legendeAnneaux(t, c, detail) {
   return ANNEAUX.map(a => `
     <div class="leg"><span class="point" style="background:${a.couleur}"></span>
       <span>${a.nom}${detail ? `<br><span class="petit">${t[a.cle] >= c[a.cle] ? "objectif atteint" : "reste " + arrondi(c[a.cle] - t[a.cle]) + " " + a.unite}</span>` : ""}</span>
-      <b>${arrondi(t[a.cle])} <span class="petit">/ ${c[a.cle]}${detail ? " " + a.unite : ""}</span></b></div>`).join("");
+      <b><span data-compte="${arrondi(t[a.cle])}">${arrondi(t[a.cle])}</span> <span class="petit">/ ${c[a.cle]}${detail ? " " + a.unite : ""}</span></b></div>`).join("");
 }
 // On remplit les anneaux juste après l'affichage, pour que ça s'anime
 function animerAnneaux() {
+  if (transitionEnCours) {
+    // l'écran grandit déjà : les anneaux sont montrés tout de suite remplis
+    document.querySelectorAll(".anneau").forEach(e => { e.style.transition = "none"; e.style.strokeDashoffset = e.dataset.reste; });
+    return;
+  }
   setTimeout(() => document.querySelectorAll(".anneau").forEach(e => e.style.strokeDashoffset = e.dataset.reste), 60);
+  animerChiffres();
+}
+// Les chiffres comptent de 0 jusqu'à leur valeur
+function animerChiffres() {
+  document.querySelectorAll("[data-compte]").forEach(e => {
+    const fin = Number(e.dataset.compte), depart = performance.now(), duree = 1000;
+    const pas = maintenant => {
+      const k = Math.min(1, (maintenant - depart) / duree);
+      e.textContent = Math.round(fin * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(pas);
+    };
+    e.textContent = 0;
+    requestAnimationFrame(pas);
+  });
 }
 
 // ---------- Page ANNEAUX (en grand) : on y arrive en touchant les anneaux de l'accueil ----------
@@ -541,9 +576,11 @@ function barre(valeur, cible, classe, couleur) {
 
 // Repas dont le bloc est ouvert (on touche le titre pour ouvrir / fermer)
 const ouverts = new Set();
+let dernierOuvert = null; // le repas qu'on vient d'ouvrir (pour l'animer une seule fois)
 function basculer(id) {
-  if (ouverts.has(id)) ouverts.delete(id); else ouverts.add(id);
+  if (ouverts.has(id)) { ouverts.delete(id); dernierOuvert = null; } else { ouverts.add(id); dernierOuvert = id; }
   afficher();
+  dernierOuvert = null;
 }
 function ajouterRepas() {
   const nom = prompt("Nom du nouveau repas ?");
@@ -584,7 +621,7 @@ function pageJour() {
       <h2>${estAujourdhui ? "Aujourd'hui" : dateVue}</h2>
       <button onclick="changerJour(1)">▶</button>
     </div>
-    <div class="carte">${resume}</div>
+    <div class="carte resume">${resume}</div>
 `;
 
   repasListe().forEach(r => {
@@ -592,7 +629,7 @@ function pageJour() {
     let kc = 0;
     lignes.forEach(l => kc += calcul(l).kcal);
     const ouvert = ouverts.has(r.id);
-    h += `<div class="carte bloc">
+    h += `<div class="carte bloc ${r.id === dernierOuvert ? "deplie" : ""}">
       <div class="titre-repas" onclick="basculer('${r.id}')">
         <b>${r.nom} <span class="petit">${arrondi(kc)} kcal${lignes.length ? " · " + lignes.length + " aliment(s)" : ""}</span></b>
         <button class="vert" onclick="event.stopPropagation(); ajouterAliment('${r.id}')">+</button>

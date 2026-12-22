@@ -11,7 +11,7 @@
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0; background: radial-gradient(circle at 50% -10%, #261340, #000 60%) fixed; min-height: 100vh; color: var(--texte);
+  margin: 0; background: #000; min-height: 100vh; color: var(--texte);
   font-family: system-ui, sans-serif; font-size: 17px;
 }
 main { padding: 12px 14px 40px; max-width: 600px; margin: auto; }
@@ -33,7 +33,7 @@ select { background: #000; }
 
 
 /* Cartes */
-.carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: 20px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 14px; margin: 12px 0; }
+.carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: 20px; padding: 14px; margin: 12px 0; }
 .titre-repas { display: flex; justify-content: space-between; align-items: center; }
 .ligne {
   display: flex; justify-content: space-between; align-items: center;
@@ -161,3 +161,55 @@ main[data-page="accueil"] { padding-bottom: calc(12px + env(safe-area-inset-bott
 .haut .leg > span:nth-child(2) { grid-area: n; font-size: 13px; color: var(--gris); }
 .haut .leg b { grid-area: v; margin-left: 0; font-size: 21px; line-height: 1.1; }
 .haut .leg b .petit { font-size: 13px; font-weight: normal; }
+
+/* ================= Motion design ================= */
+/* Retour visuel quand on appuie */
+button, .carte, .ligne, .haut { transition: transform .15s ease, background .15s ease; -webkit-tap-highlight-color: transparent; }
+button:active, .ligne:active, .haut:active { transform: scale(.96); }
+.moi:active, .bloc .titre-repas:active { transform: scale(.98); }
+
+/* Les éléments arrivent l'un après l'autre quand on change d'écran */
+@keyframes monte { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+main.entree > *, main.sortie > *, main.entree .accueil > *, main.sortie .accueil > * {
+  animation: monte .55s cubic-bezier(.2, .8, .2, 1) both;
+}
+main.entree > :nth-child(2), main.entree .accueil > :nth-child(2) { animation-delay: .06s; }
+main.entree > :nth-child(3), main.entree .accueil > :nth-child(3) { animation-delay: .12s; }
+main.entree > :nth-child(4), main.entree .accueil > :nth-child(4) { animation-delay: .18s; }
+main.entree > :nth-child(5) { animation-delay: .24s; }
+main.entree > :nth-child(6) { animation-delay: .30s; }
+main.entree > :nth-child(n+7) { animation-delay: .36s; }
+/* Si le téléphone sait faire la transition "partagée", on enlève le zoom simple de tout l'écran */
+html.vt main.entree, html.vt main.sortie { animation: none; }
+
+/* Les barres de la journée se remplissent */
+@keyframes remplir { from { width: 0; } }
+main.entree .barre div { animation: remplir .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: .2s; }
+
+/* Un repas qu'on ouvre : ses lignes descendent une par une */
+@keyframes deplier { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.bloc.deplie .ligne, .bloc.deplie .rangee { animation: deplier .4s cubic-bezier(.2, .8, .2, 1) both; }
+.bloc.deplie .ligne:nth-of-type(2) { animation-delay: .05s; }
+.bloc.deplie .ligne:nth-of-type(3) { animation-delay: .1s; }
+.bloc.deplie .ligne:nth-of-type(n+4) { animation-delay: .15s; }
+
+/* Les fenêtres montent depuis le bas */
+@keyframes fondu { from { opacity: 0; } }
+@keyframes glisse { from { transform: translateY(100%); } }
+#fond:not(.cache) { animation: fondu .25s ease-out; }
+#fond:not(.cache) #fenetre { animation: glisse .38s cubic-bezier(.2, .8, .2, 1); }
+
+/* Le mannequin respire doucement */
+@keyframes respire { 50% { transform: scale(1.025); } }
+.cadre-homme .homme { animation: respire 5s ease-in-out infinite; transform-origin: 50% 60%; }
+
+/* ----- Transition entre écrans (iOS 18+) : les anneaux et la carte grandissent / rétrécissent ----- */
+.haut .anneaux, .anneaux.grand { view-transition-name: anneaux; }
+.accueil .moi, .carte.resume { view-transition-name: carte-moi; }
+::view-transition-group(anneaux), ::view-transition-group(carte-moi) { animation-duration: .55s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(root) { animation: .3s ease both fondu-sortant; }
+::view-transition-new(root) { animation: .5s cubic-bezier(.2, .8, .2, 1) both fondu-entrant; }
+html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entrant-retour; }
+@keyframes fondu-sortant { to { opacity: 0; transform: scale(.97); } }
+@keyframes fondu-entrant { from { opacity: 0; transform: scale(.94); } }
+@keyframes fondu-entrant-retour { from { opacity: 0; transform: scale(1.05); } }
