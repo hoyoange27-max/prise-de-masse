@@ -1,17 +1,18 @@
-/* Design : fond noir, cartes en verre dépoli, accent corail, anneaux colorés */
+/* Design : fond bleu nuit, cartes douces en dégradé, accent indigo-violet, anneaux colorés */
 :root {
   --fond: #000;
-  --carte: rgba(255,255,255,.05);
-  --ligne: rgba(255,255,255,.10);
-  --texte: #f2f2f2;
-  --gris: #8a8a8a;
-  --or: #ff6b5e;
-  --or-clair: #ff9d8f;
+  --carte: linear-gradient(160deg, #161a2a, #0f121d);
+  --ligne: rgba(255,255,255,.07);
+  --texte: #eef0f7;
+  --gris: #8b90a3;
+  --or: #6e8bff;
+  --or-clair: #a9b9ff;
+  --fond-nuit: #06070d;
   --rouge: #c0392b;
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0; background: #000; min-height: 100vh; color: var(--texte);
+  margin: 0; background: var(--fond-nuit); min-height: 100vh; color: var(--texte);
   font-family: system-ui, sans-serif; font-size: 17px;
 }
 main { padding: 12px 14px 40px; max-width: 600px; margin: auto; }
@@ -29,7 +30,7 @@ button { min-height: 48px; }
 .rouge { color: #e74c3c; border-color: #e74c3c; }
 .plein { width: 100%; margin-top: 8px; }
 input { width: 100%; }
-select { background: #000; }
+select { background: #0b0d16; }
 
 
 /* Cartes */
@@ -73,7 +74,7 @@ main.sortie { animation: sortie .35s ease-out; }
 /* ----- Accueil ----- */
 .salut { display: flex; justify-content: space-between; align-items: center; }
 .salut h1 { margin: 6px 0; font-size: 28px; }
-.mode { background: var(--or); color: #000; font-weight: bold; font-size: 13px; padding: 5px 12px; border-radius: 20px; }
+.mode { background: linear-gradient(135deg, #5b8cff, #8b5cff); color: #fff; font-weight: bold; font-size: 13px; padding: 5px 12px; border-radius: 20px; }
 .anneaux { display: block; width: 82%; max-width: 300px; margin: 10px auto; }
 .fond-anneau { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 14; }
 .anneau { fill: none; stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1); }
@@ -129,14 +130,14 @@ main[data-page="accueil"] { padding-bottom: 12px; }
 .accueil .cadre-homme { width: 36%; justify-content: flex-end; } /* le personnage est collé à droite : plus de place pour les textes */
 
 /* ----- Barre du haut du téléphone : la page passe dessous, fond noir ----- */
-html { background: #000; }
+html { background: var(--fond-nuit); }
 main { padding-top: calc(12px + env(safe-area-inset-top)); }
 main[data-page="accueil"] { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .accueil { height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 
 /* ----- Fenêtres (aliments…) : fond bien noir, on ne voit plus la page derrière ----- */
-#fond { background: #000; }
-#fenetre { background: #08080b; border-color: rgba(255,255,255,.12); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+#fond { background: rgba(3, 4, 9, .92); }
+#fenetre { background: #0b0d16; border-color: rgba(255,255,255,.12); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 
 /* ----- Accueil : le grand cadre du bas est plus petit, les anneaux et les chiffres plus gros ----- */
 .haut { flex: 1; min-height: 0; cursor: pointer; }
@@ -239,7 +240,7 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
 .serie.fait .ok { background: #22c55e; color: #000; border-color: #22c55e; }
 .serie.fait input { opacity: .6; }
 #repos { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: none;
-  align-items: center; gap: 6px; background: #1a1a20; border: 1px solid var(--or); border-radius: 14px; padding: 8px 12px; }
+  align-items: center; gap: 6px; background: #141829; border: 1px solid var(--or); border-radius: 14px; padding: 8px 12px; }
 #repos span { flex: 1; font-weight: bold; font-variant-numeric: tabular-nums; }
 #repos button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
 
@@ -252,9 +253,9 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
 .serie.fait { background: rgba(34, 197, 94, .15); border-radius: 10px; }
 .grille-repos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 10px 0; }
 .grille-repos button { min-height: 40px; padding: 4px; font-size: 14px; }
-.grille-repos button.choisi { background: var(--or); color: #000; border-color: var(--or); }
+.grille-repos button.choisi { background: linear-gradient(135deg, #5b8cff, #8b5cff); color: #fff; border-color: var(--or); }
 #repos { overflow: hidden; }
-#reposProgres { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 107, 94, .25); transition: width .25s linear; }
+#reposProgres { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(110, 139, 255, .28); transition: width .25s linear; }
 #repos > button, #repos > span { position: relative; }
 #repos span { font-size: 22px; text-align: center; }
 
@@ -277,3 +278,35 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
 .schema { display: flex; justify-content: center; gap: 14px; align-items: flex-end; margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--ligne); }
 .mini-homme { position: relative; flex: none; height: 150px; width: 58px; }
 .schema-exo .mini-homme { height: 150px; width: 58px; }
+
+
+/* ===== Nouveau look : doux, profond, moderne ===== */
+body {
+  background:
+    radial-gradient(800px 480px at 85% -8%, rgba(110, 139, 255, .20), transparent 70%),
+    radial-gradient(700px 520px at -10% 38%, rgba(139, 92, 255, .12), transparent 70%),
+    var(--fond-nuit);
+  background-attachment: fixed;
+}
+h2 { font-size: 26px; letter-spacing: -.3px; }
+/* boutons : surfaces douces sans contour dur, plus arrondis */
+button, input, select { border-radius: 16px; border: 1px solid rgba(255, 255, 255, .06); background: rgba(255, 255, 255, .06); }
+button:active { background: rgba(255, 255, 255, .12); }
+input:focus, select:focus { border-color: var(--or); background: rgba(110, 139, 255, .08); }
+/* bouton principal : dégradé indigo-violet avec halo */
+.vert { background: linear-gradient(135deg, #5b8cff, #8b5cff); color: #fff; border: none; font-weight: 600;
+  box-shadow: 0 8px 22px rgba(110, 100, 255, .38); }
+.vert:active { filter: brightness(1.12); }
+/* cartes : coins plus doux, ombre légère, liseré fin en haut qui accroche la lumière */
+.carte { border: 1px solid var(--ligne); border-radius: 24px; padding: 16px; margin: 14px 0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .05); }
+.ligne { border-top: 1px solid rgba(255, 255, 255, .05); padding: 12px 4px; }
+.categorie { letter-spacing: 1.4px; font-size: 12.5px; }
+.barre { background: rgba(255, 255, 255, .07); height: 12px; border-radius: 10px; }
+.barre div { background: linear-gradient(90deg, #5b8cff, #8b5cff); border-radius: 10px; }
+.serie.fait { background: rgba(34, 197, 94, .14); }
+.serie .ok { border-radius: 14px; }
+#fenetre { border-radius: 26px 26px 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .5); }
+.rangee button { border-radius: 14px; }
+.retour, .petit-bouton { background: none; }
+.accueil .moi, .carte.resume { background: var(--carte); }

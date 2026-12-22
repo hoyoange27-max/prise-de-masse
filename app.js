@@ -1559,7 +1559,7 @@ function pageMuscu() {
   etat.programmes.forEach(p => {
     const derniere = etat.seances.filter(s => s.titre === p.nom).pop();
     h += `<div class="ligne"><span onclick="lancerSeance('${p.id}')" style="flex:1"><b>${p.nom}</b><br>
-        <span class="petit">${p.exos.length} exercices${derniere ? " · fait le " + dateCourte(derniere.debut) : ""}</span></span>
+        <span class="petit">${p.exos.length} exercice${p.exos.length > 1 ? "s" : ""}${derniere ? " · fait le " + dateCourte(derniere.debut) : ""}</span></span>
       <button class="petit-bouton" onclick="ecranProgramme('${p.id}')">Modifier</button></div>`;
   });
   h += `<button class="plein vert" onclick="creerProgramme()">+ Nouveau programme</button>
