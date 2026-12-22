@@ -224,3 +224,19 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
   position: sticky; top: -14px; z-index: 3; width: 100%; text-align: left; border: none;
   background: #08080b; color: var(--gris); min-height: 44px; padding: 8px 0; margin-bottom: 6px;
 }
+
+/* ----- Entraînement ----- */
+.petit-bouton { min-height: 32px; padding: 4px 10px; font-size: 13px; color: var(--gris); }
+.entete-seance { display: flex; justify-content: space-between; align-items: baseline; }
+.chrono { color: var(--or); font-variant-numeric: tabular-nums; font-weight: bold; }
+.exo-seance .notes { margin: 6px 0; font-size: 14px; }
+.serie { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.serie input { flex: 1; min-width: 0; text-align: center; }
+.serie .type { width: 46px; min-height: 40px; padding: 0; color: var(--gris); }
+.serie .ok { width: 46px; min-height: 40px; padding: 0; }
+.serie.fait .ok { background: #22c55e; color: #000; border-color: #22c55e; }
+.serie.fait input { opacity: .6; }
+#repos { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: none;
+  align-items: center; gap: 6px; background: #1a1a20; border: 1px solid var(--or); border-radius: 14px; padding: 8px 12px; }
+#repos span { flex: 1; font-weight: bold; font-variant-numeric: tabular-nums; }
+#repos button { min-height: 36px; padding: 4px 10px; font-size: 14px; }

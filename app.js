@@ -296,9 +296,9 @@ document.addEventListener("touchend", e => {
 let transitionEnCours = false;
 function afficher(animation) {
   const dessiner = () => {
-    const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil };
+    const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil, muscu: pageMuscu, seance: pageSeance, exercices: pageExercices };
     ecrans[page]();
-    window.scrollTo(0, 0); // chaque écran démarre en haut (sinon on garde l'ancien défilement et ça saute)
+    if (animation) window.scrollTo(0, 0); // un nouvel écran démarre en haut (sans animation = simple mise à jour : on reste où on est)
     const main = document.getElementById("contenu");
     main.dataset.page = page;
     if (page !== "accueil") main.insertAdjacentHTML("afterbegin", `<button class="retour" onclick="retour()">‹ Retour</button>`);
@@ -472,6 +472,7 @@ function pageAccueil() {
       </div>
 
       <div class="rangee gros">
+        <button onclick="aller('muscu')">Muscu</button>
         <button onclick="aller('mesures')">Mesures</button>
         <button onclick="aller('aliments')">Aliments</button>
         <button onclick="aller('profil')">Profil</button>
@@ -1334,6 +1335,7 @@ function importer(input) {
     try {
       etat = JSON.parse(lecteur.result);
       completerEtat();
+      completerMuscu();
       sauver();
       afficher();
       alert("Import réussi !");
@@ -1347,3 +1349,516 @@ function importer(input) {
 // ---------- 9. Démarrage ----------
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 afficher();
+
+
+/* =====================================================================
+   ENTRAÎNEMENT (façon Hevy) : exercices, programmes, séances, import du CSV Hevy
+   Données dans etat :
+     exercices     [{ id, nom, muscle }]
+     programmes    [{ id, nom, exos: [idExercice, ...] }]
+     seances       [{ id, titre, debut, fin, exos: [{ ex, notes, series: [{ t, kg, reps }] }] }]
+     seanceEnCours { titre, debut, exos: [{ ex, notes, series: [{ t, kg, reps, ok }] }] }
+   t = type de série : "n" normale, "w" échauffement, "f" échec
+   ===================================================================== */
+const MUSCLES = ["Pectoraux", "Dos", "Épaules", "Biceps", "Triceps", "Avant-bras", "Jambes", "Abdos", "Autres"];
+// Liste d'exercices prêts (tu peux en ajouter d'autres)
+const EXOS_PRETS = [
+  ["Développé Couché (Barre)", "Pectoraux"], ["Développé Couché (Haltère)", "Pectoraux"], ["Développé Couché (Machine Smith)", "Pectoraux"],
+  ["Développé Couché Incliné (Haltère)", "Pectoraux"], ["Développé Couché Incliné (Machine Smith)", "Pectoraux"], ["Chest Press (Machine)", "Pectoraux"],
+  ["Écartés Poulie", "Pectoraux"], ["Écartés Poulie Basse", "Pectoraux"], ["Pompes", "Pectoraux"], ["Pec Deck (Machine)", "Pectoraux"],
+  ["Tirage Poitrine (Poulie)", "Dos"], ["Tirage Poitrine - Prise Serrée (Poulie)", "Dos"], ["Rowing Poulie Assis - Prise en V", "Dos"],
+  ["Rowing Barre", "Dos"], ["Rowing Haltère", "Dos"], ["Tractions", "Dos"], ["Tractions (Lesté)", "Dos"], ["Soulevé de Terre (Barre)", "Dos"],
+  ["Élévation Latérale (Haltère)", "Épaules"], ["Développé Militaire (Haltère)", "Épaules"], ["Développé Militaire (Barre)", "Épaules"],
+  ["Oiseau (Haltère)", "Épaules"], ["Face Pull (Poulie)", "Épaules"], ["Shrug (Haltère)", "Épaules"],
+  ["Curl Biceps (Barre)", "Biceps"], ["Curl Biceps (Haltère)", "Biceps"], ["Curl Biceps (Poulie)", "Biceps"], ["Curl Marteau (Haltère)", "Biceps"], ["Curl Pupitre (Machine)", "Biceps"],
+  ["Extension Triceps Poulie Haute", "Triceps"], ["Extension Triceps Un Bras (Poulie)", "Triceps"], ["Extension Triceps au-dessus de la Tête (Poulie)", "Triceps"],
+  ["Barre au Front", "Triceps"], ["Dips Assis (Machine)", "Triceps"], ["Dips (Poids du corps)", "Triceps"],
+  ["Curl Inversé (Poulie)", "Avant-bras"],
+  ["Squat (Barre)", "Jambes"], ["Squat (Machine Smith)", "Jambes"], ["Presse à Cuisses (Machine)", "Jambes"], ["Extension Jambes (Machine)", "Jambes"],
+  ["Leg Curl Assis (Machine)", "Jambes"], ["Fentes (Haltère)", "Jambes"], ["Soulevé de Terre Roumain (Barre)", "Jambes"], ["Mollets Debout (Machine)", "Jambes"], ["Abduction Hanche (Machine)", "Jambes"],
+  ["Crunch (Machine)", "Abdos"], ["Relevé de Jambes", "Abdos"], ["Gainage", "Abdos"],
+];
+// Le même exercice a parfois plusieurs noms dans Hevy (français / anglais) : on les regroupe
+const ALIAS = [
+  ["Rowing Poulie Assis - Prise en V", ["Rowing Poulie Assis", "Seated Cable Row - V Grip (Cable)", "Tirage assis à la poulie - prise en V (poulie)"]],
+  ["Extension Triceps au-dessus de la Tête (Poulie)", ["Extension des triceps au-dessus de la tête (câble)", "Overhead Triceps Extension (Cable)"]],
+  ["Tirage Horizontal Prise Large", ["tirage horizontal prise large"]],
+];
+
+// "Écartés Poulie" -> "ecartes poulie" : sert à comparer des noms sans se soucier des accents et des majuscules
+function cle(texte) {
+  return String(texte).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+function nomCanonique(nom) {
+  const c = cle(nom);
+  const a = ALIAS.find(([, variantes]) => variantes.some(v => cle(v) === c));
+  return a ? a[0] : nom.trim();
+}
+// Devine le muscle d'un exercice d'après son nom
+function muscleDe(nom) {
+  const n = cle(nom);
+  const regles = [
+    [/leg|jambe|squat|fente|mollet|presse|hanche|adduct|abduct|souleve/, "Jambes"],
+    [/dips|triceps|barre au front/, "Triceps"],
+    [/curl inverse/, "Avant-bras"],
+    [/curl|biceps/, "Biceps"],
+    [/lateral|elevation|epaule|militaire|oiseau|face pull|shrug/, "Épaules"],
+    [/developpe|chest|ecartes|pompes|pec/, "Pectoraux"],
+    [/tirage|rowing|traction|row/, "Dos"],
+    [/crunch|abdo|gainage|releve/, "Abdos"],
+  ];
+  const r = regles.find(([re]) => re.test(n));
+  return r ? r[1] : "Autres";
+}
+function idExo(nom) { return "ex-" + cle(nom).replace(/ /g, "-"); }
+function exercice(id) { return etat.exercices.find(e => e.id === id); }
+function nomExo(id) { const e = exercice(id); return e ? e.nom : "(exercice supprimé)"; }
+function ajouterExoSiBesoin(nom, muscle) {
+  const id = idExo(nom);
+  if (!exercice(id)) etat.exercices.push({ id, nom, muscle: muscle || muscleDe(nom) });
+  return id;
+}
+// Prépare les nouveaux champs (appelée au démarrage et après un import JSON)
+function completerMuscu() {
+  if (!etat.exercices) etat.exercices = [];
+  if (!etat.programmes) etat.programmes = [];
+  if (!etat.seances) etat.seances = [];
+  if (!etat.repos) etat.repos = 90;
+  EXOS_PRETS.forEach(([nom, muscle]) => ajouterExoSiBesoin(nom, muscle));
+}
+completerMuscu();
+
+function dateCourte(ms) {
+  return new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+}
+function ecrireKg(x) { return String(Math.round(x * 10) / 10).replace(".", ","); }
+function texteSeries(series) {
+  return series.filter(s => s.t !== "w").map(s => ecrireKg(s.kg) + "×" + s.reps).join(" · ");
+}
+// Les séries de la dernière séance où on a fait cet exercice
+function dernierePerf(idEx, avant) {
+  for (let i = etat.seances.length - 1; i >= 0; i--) {
+    const s = etat.seances[i];
+    if (avant && s.debut >= avant) continue;
+    const e = s.exos.find(x => x.ex === idEx);
+    if (e) return { date: s.debut, series: e.series };
+  }
+  return null;
+}
+
+/* ----- Import du fichier Hevy (CSV) ----- */
+// Lit un CSV avec des champs entre guillemets
+function lireCSV(texte) {
+  const lignes = [];
+  let ligne = [], champ = "", entre = false;
+  for (let i = 0; i < texte.length; i++) {
+    const c = texte[i];
+    if (entre) {
+      if (c === '"' && texte[i + 1] === '"') { champ += '"'; i++; }
+      else if (c === '"') entre = false;
+      else champ += c;
+    } else if (c === '"') entre = true;
+    else if (c === ",") { ligne.push(champ); champ = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && texte[i + 1] === "\n") i++;
+      ligne.push(champ); champ = ""; lignes.push(ligne); ligne = [];
+    } else champ += c;
+  }
+  if (champ || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  const noms = lignes.shift().map(n => n.replace(/^﻿/, ""));
+  return lignes.filter(l => l.length > 1).map(l => Object.fromEntries(noms.map((n, i) => [n, l[i] || ""])));
+}
+const MOIS = { jan: 1, janv: 1, fev: 2, fevr: 2, feb: 2, mar: 3, mars: 3, avr: 4, apr: 4, mai: 5, may: 5, juin: 6, jun: 6, juil: 7, jul: 7, aou: 8, aout: 8, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+// "20 déc. 2026, 18:25" -> millisecondes (ou null si on ne comprend pas)
+function lireDateHevy(s) {
+  const m = s.replace(",", " ").trim().split(/\s+/);
+  if (m.length < 4) return null;
+  const mois = MOIS[cle(m[1])];
+  const [h, min] = m[3].split(":").map(Number);
+  if (!mois) return null;
+  return new Date(+m[2], mois - 1, +m[0], h, min).getTime();
+}
+function importerHevy(input) {
+  const fichier = input.files[0];
+  if (!fichier) return;
+  const lecteur = new FileReader();
+  lecteur.onload = () => {
+    try {
+      const lignes = lireCSV(lecteur.result);
+      const groupes = {}; // une séance = un titre + une heure de début
+      lignes.forEach(l => {
+        const debut = lireDateHevy(l.start_time);
+        if (!debut || !l.exercise_title) return;
+        const cleS = l.title + "|" + debut;
+        if (!groupes[cleS]) groupes[cleS] = { titre: l.title, debut, fin: lireDateHevy(l.end_time) || debut, lignes: [] };
+        groupes[cleS].lignes.push(l);
+      });
+      let nouvelles = 0;
+      Object.values(groupes).forEach(g => {
+        if (etat.seances.some(s => s.debut === g.debut && s.titre === titreNet(g.titre))) return; // déjà importée
+        const exos = [];
+        g.lignes.forEach(l => {
+          const id = ajouterExoSiBesoin(nomCanonique(l.exercise_title));
+          let e = exos.find(x => x.ex === id);
+          if (!e) { e = { ex: id, notes: l.exercise_notes || "", series: [] }; exos.push(e); }
+          const kg = parseFloat(l.weight_kg) || 0, reps = parseInt(l.reps) || 0;
+          if (!kg && !reps) return;
+          e.series.push({ t: l.set_type === "warmup" ? "w" : l.set_type === "failure" ? "f" : "n", kg, reps });
+        });
+        const utiles = exos.filter(e => e.series.length);
+        if (!utiles.length) return;
+        etat.seances.push({ id: "s" + g.debut, titre: titreNet(g.titre), debut: g.debut, fin: g.fin, exos: utiles });
+        nouvelles++;
+      });
+      etat.seances.sort((a, b) => a.debut - b.debut);
+      if (!etat.programmes.length) programmesDepuisHistorique();
+      sauver();
+      afficher();
+      alert(nouvelles + " séances importées. Tes programmes ont été créés d'après tes dernières séances.");
+    } catch (e) {
+      alert("Fichier illisible : prends bien l'export CSV de Hevy.");
+    }
+    input.value = "";
+  };
+  lecteur.readAsText(fichier);
+}
+// "pull" -> "Pull", "Push 1" -> "Push"
+function titreNet(t) {
+  t = (t || "Séance").trim().replace(/\s+\d+$/, "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+// Crée un programme par type de séance fait récemment, d'après les DERNIÈRES séances
+function programmesDepuisHistorique() {
+  const derniere = etat.seances.length ? etat.seances[etat.seances.length - 1].debut : Date.now();
+  const parTitre = {};
+  etat.seances.forEach(s => (parTitre[s.titre] = parTitre[s.titre] || []).push(s));
+  const programmes = [];
+  Object.entries(parTitre).forEach(([titre, liste]) => {
+    const recent = liste[liste.length - 1];
+    if (derniere - recent.debut > 45 * 86400000) return; // type de séance abandonné : on l'ignore
+    const trois = liste.slice(-3).reverse(); // les 3 dernières, la plus récente d'abord
+    const compte = {}, ordre = [];
+    trois.forEach(s => s.exos.forEach(e => {
+      if (!compte[e.ex]) { compte[e.ex] = 0; ordre.push(e.ex); }
+      compte[e.ex]++;
+    }));
+    // on garde les exercices faits dans au moins 2 des 3 dernières séances
+    const exos = ordre.filter(id => compte[id] >= Math.min(2, trois.length));
+    programmes.push({ id: "p-" + cle(titre).replace(/ /g, "-"), nom: titre, exos, dernier: recent.debut });
+  });
+  programmes.sort((a, b) => b.dernier - a.dernier);
+  etat.programmes = programmes.map(({ dernier, ...p }) => p);
+}
+
+/* ----- Page Entraînement ----- */
+function pageMuscu() {
+  const en = etat.seanceEnCours;
+  let h = `<h2>Entraînement</h2>`;
+  if (en) {
+    h += `<div class="carte"><b>Séance en cours : ${en.titre}</b>
+      <button class="plein vert" onclick="aller('seance')">Reprendre</button>
+      <button class="plein" onclick="abandonnerSeance()">Abandonner</button></div>`;
+  }
+  h += `<div class="categorie">Programmes</div>`;
+  if (!etat.programmes.length) h += `<p class="petit">Aucun programme. Importe ton export Hevy ou crées-en un.</p>`;
+  etat.programmes.forEach(p => {
+    const derniere = etat.seances.filter(s => s.titre === p.nom).pop();
+    h += `<div class="ligne"><span onclick="lancerSeance('${p.id}')" style="flex:1"><b>${p.nom}</b><br>
+        <span class="petit">${p.exos.length} exercices${derniere ? " · fait le " + dateCourte(derniere.debut) : ""}</span></span>
+      <button class="petit-bouton" onclick="ecranProgramme('${p.id}')">Modifier</button></div>`;
+  });
+  h += `<button class="plein vert" onclick="lancerSeance()">+ Séance libre</button>
+    <button class="plein" onclick="creerProgramme()">+ Nouveau programme</button>
+    <button class="plein" onclick="aller('exercices')">Mes exercices</button>
+    <div class="categorie">Dernières séances</div>`;
+  const dernieres = etat.seances.slice(-6).reverse();
+  if (!dernieres.length) h += `<p class="petit">Aucune séance pour l'instant.</p>`;
+  dernieres.forEach(s => {
+    h += `<div class="ligne" onclick="ecranSeanceFaite('${s.id}')"><span><b>${s.titre}</b><br><span class="petit">${s.exos.length} exercices</span></span>
+      <span class="petit">${dateCourte(s.debut)}</span></div>`;
+  });
+  h += `<div class="carte"><b>Import Hevy</b>
+      <p class="petit">Dans Hevy : Profil → Paramètres → Exporter les données (fichier CSV).</p>
+      <button class="plein" onclick="document.getElementById('fichierHevy').click()">Importer mon CSV Hevy</button>
+      <input type="file" id="fichierHevy" accept=".csv,text/csv" style="display:none" onchange="importerHevy(this)">
+      <button class="plein" onclick="recalculerProgrammes()">Refaire mes programmes d'après mes dernières séances</button></div>`;
+  document.getElementById("contenu").innerHTML = h;
+}
+function recalculerProgrammes() {
+  if (!confirm("Remplacer tes programmes par ceux calculés d'après tes dernières séances ?")) return;
+  programmesDepuisHistorique();
+  sauver();
+  afficher();
+}
+function ecranSeanceFaite(id) {
+  const s = etat.seances.find(x => x.id === id);
+  let h = `<h2>${s.titre}</h2><p class="petit">${new Date(s.debut).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · ${Math.round((s.fin - s.debut) / 60000)} min</p>`;
+  s.exos.forEach(e => {
+    h += `<div class="carte"><b>${nomExo(e.ex)}</b><br><span class="petit">${e.series.map(x => (x.t === "w" ? "(échauf.) " : "") + ecrireKg(x.kg) + "×" + x.reps + (x.t === "f" ? " (échec)" : "")).join(" · ")}</span>
+      ${e.notes ? `<br><span class="petit">📝 ${e.notes}</span>` : ""}</div>`;
+  });
+  ouvrir(h + `<button class="plein" onclick="fermer()">Fermer</button>`);
+}
+
+/* ----- Programmes ----- */
+function creerProgramme() {
+  ouvrir(`<h2>Nouveau programme</h2>
+    <input id="nomProg" placeholder="Nom (ex : Push)">
+    <button class="plein vert" onclick="validerProgramme()">Créer</button>`);
+}
+function validerProgramme() {
+  const nom = document.getElementById("nomProg").value.trim();
+  if (!nom) return;
+  const p = { id: "p" + Date.now(), nom, exos: [] };
+  etat.programmes.push(p);
+  sauver();
+  ecranProgramme(p.id);
+}
+function ecranProgramme(id) {
+  const p = etat.programmes.find(x => x.id === id);
+  let h = `<h2>${p.nom}</h2>`;
+  p.exos.forEach((ex, i) => {
+    h += `<div class="ligne"><span>${nomExo(ex)}</span>
+      <span><button class="petit-bouton" onclick="monterExoProgramme('${id}',${i})">↑</button>
+      <button class="petit-bouton" onclick="retirerExoProgramme('${id}',${i})">✕</button></span></div>`;
+  });
+  if (!p.exos.length) h += `<p class="petit">Aucun exercice.</p>`;
+  h += `<button class="plein vert" onclick="ecranChoixExo(ex => { p_ajouter('${id}', ex); })">+ Ajouter un exercice</button>
+    <button class="plein" onclick="supprimerProgramme('${id}')">Supprimer ce programme</button>
+    <button class="plein" onclick="fermer()">Terminé</button>`;
+  ouvrir(h);
+}
+function p_ajouter(id, ex) {
+  const p = etat.programmes.find(x => x.id === id);
+  if (!p.exos.includes(ex)) p.exos.push(ex);
+  sauver();
+  ecranProgramme(id);
+}
+function monterExoProgramme(id, i) {
+  const p = etat.programmes.find(x => x.id === id);
+  if (i > 0) [p.exos[i - 1], p.exos[i]] = [p.exos[i], p.exos[i - 1]];
+  sauver(); ecranProgramme(id);
+}
+function retirerExoProgramme(id, i) {
+  etat.programmes.find(x => x.id === id).exos.splice(i, 1);
+  sauver(); ecranProgramme(id);
+}
+function supprimerProgramme(id) {
+  if (!confirm("Supprimer ce programme ? (tes séances passées restent)")) return;
+  etat.programmes = etat.programmes.filter(x => x.id !== id);
+  sauver(); fermer();
+}
+
+/* ----- Choisir / créer un exercice ----- */
+let actionExo = null; // fonction appelée avec l'id de l'exercice choisi
+function ecranChoixExo(action) {
+  actionExo = action;
+  ouvrir(`<h2>Choisir un exercice</h2>
+    <input id="rechExo" placeholder="Chercher…" oninput="majListeExo()">
+    <div id="listeExo"></div>
+    <button class="plein vert" onclick="ecranCreerExo()">+ Créer un exercice</button>`);
+  majListeExo();
+}
+function majListeExo() {
+  const q = cle(document.getElementById("rechExo").value);
+  let h = "";
+  MUSCLES.forEach(m => {
+    const liste = etat.exercices.filter(e => e.muscle === m && cle(e.nom).includes(q));
+    if (!liste.length) return;
+    h += `<div class="categorie">${m}</div>` + liste.map(e => `<div class="ligne" onclick="choisirExo('${e.id}')"><span>${e.nom}</span></div>`).join("");
+  });
+  document.getElementById("listeExo").innerHTML = h || `<p class="petit">Aucun exercice.</p>`;
+}
+function choisirExo(id) {
+  const a = actionExo;
+  fermer();
+  if (a) a(id);
+}
+function ecranCreerExo() {
+  ouvrir(`<h2>Nouvel exercice</h2>
+    <input id="nomExo" placeholder="Nom (ex : Développé épaules machine)">
+    <select id="muscleExo">${MUSCLES.map(m => `<option>${m}</option>`).join("")}</select>
+    <button class="plein vert" onclick="validerCreerExo()">Créer</button>`);
+}
+function validerCreerExo() {
+  const nom = document.getElementById("nomExo").value.trim();
+  if (!nom) return;
+  const id = ajouterExoSiBesoin(nom, document.getElementById("muscleExo").value);
+  sauver();
+  choisirExo(id);
+}
+
+/* ----- Page "Mes exercices" ----- */
+function pageExercices() {
+  let h = `<h2>Mes exercices</h2><button class="plein vert" onclick="actionExo=null;ecranCreerExo()">+ Créer un exercice</button>`;
+  MUSCLES.forEach(m => {
+    const liste = etat.exercices.filter(e => e.muscle === m);
+    if (!liste.length) return;
+    h += `<div class="categorie">${m}</div>`;
+    liste.forEach(e => {
+      const d = dernierePerf(e.id);
+      h += `<div class="ligne" onclick="ecranExo('${e.id}')"><span>${e.nom}</span>
+        <span class="petit">${d ? dateCourte(d.date) : "—"}</span></div>`;
+    });
+  });
+  document.getElementById("contenu").innerHTML = h;
+}
+function ecranExo(id) {
+  let h = `<h2>${nomExo(id)}</h2>`;
+  const fois = etat.seances.filter(s => s.exos.some(e => e.ex === id));
+  if (!fois.length) h += `<p class="petit">Pas encore fait.</p>`;
+  fois.slice(-6).reverse().forEach(s => {
+    h += `<div class="ligne"><span class="petit">${dateCourte(s.debut)}</span><span class="petit">${texteSeries(s.exos.find(e => e.ex === id).series)}</span></div>`;
+  });
+  ouvrir(h + `<button class="plein" onclick="fermer()">Fermer</button>`);
+}
+
+/* ----- Séance en cours ----- */
+// Lance une séance à partir d'un programme (ou vide). Les séries sont pré-remplies avec la DERNIÈRE fois.
+function lancerSeance(idProg) {
+  if (etat.seanceEnCours && !confirm("Une séance est déjà en cours. La remplacer ?")) return;
+  const p = idProg ? etat.programmes.find(x => x.id === idProg) : null;
+  etat.seanceEnCours = { titre: p ? p.nom : "Séance libre", debut: Date.now(), exos: p ? p.exos.map(nouvelExoSeance) : [] };
+  sauver();
+  aller("seance");
+}
+function nouvelExoSeance(idEx) {
+  const d = dernierePerf(idEx);
+  // mêmes séries que la dernière fois (hors échauffement), sinon 3 séries vides
+  let series = d ? d.series.filter(s => s.t !== "w").map(s => ({ t: "n", kg: s.kg, reps: s.reps, ok: false })) : [];
+  if (!series.length) series = [0, 1, 2].map(() => ({ t: "n", kg: "", reps: "", ok: false }));
+  return { ex: idEx, notes: "", series };
+}
+function abandonnerSeance() {
+  if (!confirm("Abandonner la séance en cours ?")) return;
+  etat.seanceEnCours = null;
+  sauver();
+  afficher();
+}
+function pageSeance() {
+  const s = etat.seanceEnCours;
+  if (!s) { document.getElementById("contenu").innerHTML = `<h2>Pas de séance en cours</h2>`; return; }
+  let h = `<div class="entete-seance"><h2>${s.titre}</h2><span id="chrono" class="chrono"></span></div>
+    <div class="rangee"><button onclick="changerRepos()">⏱ Repos : ${etat.repos} s</button></div>`;
+  s.exos.forEach((e, i) => {
+    const d = dernierePerf(e.ex);
+    let n = 0;
+    h += `<div class="carte exo-seance"><b>${nomExo(e.ex)}</b>
+      ${d ? `<br><span class="petit">Dernière fois (${dateCourte(d.date)}) : ${texteSeries(d.series)}</span>` : ""}
+      <input class="notes" placeholder="Notes" value="${(e.notes || "").replace(/"/g, "&quot;")}" oninput="etat.seanceEnCours.exos[${i}].notes=this.value;sauver()">`;
+    e.series.forEach((x, j) => {
+      if (x.t !== "w") n++;
+      h += `<div class="serie ${x.ok ? "fait" : ""}">
+        <button class="type" onclick="typeSerie(${i},${j})">${x.t === "w" ? "É" : x.t === "f" ? "Éch" : n}</button>
+        <input type="number" inputmode="decimal" placeholder="kg" value="${x.kg}" oninput="majSerie(${i},${j},'kg',this.value)">
+        <input type="number" inputmode="numeric" placeholder="reps" value="${x.reps}" oninput="majSerie(${i},${j},'reps',this.value)">
+        <button class="ok" onclick="validerSerie(${i},${j})">✓</button></div>`;
+    });
+    h += `<div class="rangee"><button onclick="ajouterSerie(${i})">+ Série</button>
+      <button onclick="retirerSerie(${i})">− Série</button>
+      <button onclick="retirerExoSeance(${i})">Retirer l'exercice</button></div></div>`;
+  });
+  h += `<button class="plein" onclick="ecranChoixExo(ajouterExoSeance)">+ Ajouter un exercice</button>
+    <button class="plein vert" onclick="finirSeance()">Terminer la séance</button>
+    <div style="height:70px"></div>`;
+  document.getElementById("contenu").innerHTML = h;
+  majChrono();
+}
+function majSerie(i, j, champ, valeur) {
+  etat.seanceEnCours.exos[i].series[j][champ] = valeur === "" ? "" : parseFloat(valeur.replace(",", "."));
+  sauver();
+}
+// Le bouton à gauche change le type : normale -> échauffement -> échec
+function typeSerie(i, j) {
+  const x = etat.seanceEnCours.exos[i].series[j];
+  x.t = x.t === "n" ? "w" : x.t === "w" ? "f" : "n";
+  sauver(); afficher();
+}
+function validerSerie(i, j) {
+  const x = etat.seanceEnCours.exos[i].series[j];
+  x.ok = !x.ok;
+  sauver();
+  if (x.ok) lancerRepos(x.t === "w" ? 45 : etat.repos);
+  afficher();
+}
+function ajouterSerie(i) {
+  const e = etat.seanceEnCours.exos[i];
+  const der = e.series[e.series.length - 1];
+  e.series.push({ t: "n", kg: der ? der.kg : "", reps: der ? der.reps : "", ok: false });
+  sauver(); afficher();
+}
+function retirerSerie(i) {
+  const e = etat.seanceEnCours.exos[i];
+  if (e.series.length > 1) e.series.pop();
+  sauver(); afficher();
+}
+function retirerExoSeance(i) {
+  etat.seanceEnCours.exos.splice(i, 1);
+  sauver(); afficher();
+}
+function ajouterExoSeance(idEx) {
+  etat.seanceEnCours.exos.push(nouvelExoSeance(idEx));
+  sauver(); afficher();
+}
+function changerRepos() {
+  const choix = [60, 90, 120, 180];
+  etat.repos = choix[(choix.indexOf(etat.repos) + 1) % choix.length];
+  sauver(); afficher();
+}
+function finirSeance() {
+  const s = etat.seanceEnCours;
+  // on ne garde que les séries validées (✓)
+  const exos = s.exos.map(e => ({ ex: e.ex, notes: e.notes, series: e.series.filter(x => x.ok).map(x => ({ t: x.t, kg: +x.kg || 0, reps: +x.reps || 0 })) })).filter(e => e.series.length);
+  if (!exos.length) { alert("Valide au moins une série avec ✓ avant de terminer."); return; }
+  etat.seances.push({ id: "s" + s.debut, titre: s.titre, debut: s.debut, fin: Date.now(), exos });
+  etat.seances.sort((a, b) => a.debut - b.debut);
+  etat.seanceEnCours = null;
+  sauver();
+  reposFin = 0;
+  retour();
+}
+
+/* ----- Chrono de la séance et minuteur de repos ----- */
+setInterval(majChrono, 1000);
+function majChrono() {
+  const c = document.getElementById("chrono");
+  if (!c || !etat.seanceEnCours) return;
+  const sec = Math.floor((Date.now() - etat.seanceEnCours.debut) / 1000);
+  c.textContent = Math.floor(sec / 3600) + ":" + String(Math.floor(sec / 60) % 60).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+}
+let reposFin = 0, sonRepos = null;
+function lancerRepos(secondes) {
+  reposFin = Date.now() + secondes * 1000;
+  // le son doit être préparé pendant un toucher de l'utilisateur (règle de l'iPhone)
+  if (!sonRepos && window.AudioContext) sonRepos = new AudioContext();
+  if (sonRepos && sonRepos.state === "suspended") sonRepos.resume();
+  barreRepos();
+}
+// La barre de repos est créée une seule fois (hors de la page) : on ne change que son texte
+function barreRepos() {
+  let b = document.getElementById("repos");
+  if (!b) {
+    b = document.createElement("div");
+    b.id = "repos";
+    b.innerHTML = `<span id="reposTemps"></span>
+      <button onclick="reposFin-=15000">−15</button><button onclick="reposFin+=15000">+15</button><button onclick="reposFin=0">Passer</button>`;
+    document.body.appendChild(b);
+  }
+  return b;
+}
+function bip() {
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (!sonRepos) return;
+  const o = sonRepos.createOscillator(), g = sonRepos.createGain();
+  o.connect(g); g.connect(sonRepos.destination);
+  o.frequency.value = 880; g.gain.value = 0.2;
+  o.start(); o.stop(sonRepos.currentTime + 0.4);
+}
+setInterval(() => {
+  const b = barreRepos();
+  if (!reposFin) { b.style.display = "none"; return; }
+  const reste = Math.ceil((reposFin - Date.now()) / 1000);
+  if (reste <= 0) { reposFin = 0; b.style.display = "none"; bip(); return; }
+  b.style.display = "flex";
+  document.getElementById("reposTemps").textContent = "⏱ Repos " + Math.floor(reste / 60) + ":" + String(reste % 60).padStart(2, "0");
+}, 250);
