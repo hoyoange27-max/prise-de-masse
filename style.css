@@ -343,3 +343,7 @@ input:focus, select:focus { border-color: var(--or); background: rgba(110, 139, 
   animation: onde .7s ease-out forwards; pointer-events: none;
 }
 @keyframes onde { from { transform: scale(1); opacity: .9; } to { transform: scale(2.3); opacity: 0; } }
+
+/* ===== Série validée (version 3) : toutes les cases de la ligne passent en noir, seul le bouton reste doré ===== */
+.serie.fait .type, .serie.fait input { background: #000; border-color: rgba(255, 255, 255, .03); color: #8b90a3; }
+.serie.fait .prec { opacity: .45; }
