@@ -1594,6 +1594,7 @@ function recalculerProgrammes() {
 function ecranSeanceFaite(id) {
   const s = etat.seances.find(x => x.id === id);
   let h = `<h2>${s.titre}</h2><p class="petit">${new Date(s.debut).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · ${Math.round((s.fin - s.debut) / 60000)} min</p>`;
+  if (s.fc) h += `<div class="carte">❤️ <b>${s.fc.dernier} bpm</b> <span class="petit">· moyenne ${s.fc.moy} · min ${s.fc.min} · max ${s.fc.max}</span></div>`;
   s.exos.forEach(e => {
     h += `<div class="carte"><b>${nomExo(e.ex)}</b><br><span class="petit">${e.series.map(x => (x.t === "w" ? "(échauf.) " : "") + ecrireKg(x.kg) + "×" + x.reps + (x.t === "f" ? " (échec)" : "")).join(" · ")}</span>
       ${e.notes ? `<br><span class="petit">📝 ${e.notes}</span>` : ""}</div>`;
@@ -1754,7 +1755,8 @@ function pageSeance() {
       <div><span class="petit">Volume</span><br><b>${st.volume} kg</b></div>
       <div><span class="petit">Séries</span><br><b>${st.nb}</b></div>
       ${schemaMuscles(s.exos.map(e => (exercice(e.ex) || {}).muscle))}
-    </div>`;
+    </div>
+    <button class="plein" onclick="ecranCoeur()">❤️ ${s.fc ? s.fc.dernier + " bpm · moy " + s.fc.moy + " · max " + s.fc.max : "Rythme cardiaque"}</button>`;
   s.exos.forEach((e, i) => {
     const d = dernierePerf(e.ex);
     // pour chaque série on retrouve celle de la dernière séance (échauffements avec échauffements, séries avec séries)
@@ -1872,7 +1874,7 @@ function finirSeance() {
   const exos = s.exos.map(e => ({ ex: e.ex, notes: e.notes, series: e.series.filter(x => x.ok).map(x => ({ t: x.t, kg: +x.kg || 0, reps: +x.reps || 0 })) })).filter(e => e.series.length);
   if (!exos.length) { alert("Valide au moins une série avec ✓ avant de terminer."); return; }
   const battus = recordsBattus(exos); // à calculer AVANT d'ajouter la séance à l'historique
-  etat.seances.push({ id: "s" + s.debut, titre: s.titre, debut: s.debut, fin: Date.now(), exos });
+  etat.seances.push({ id: "s" + s.debut, titre: s.titre, debut: s.debut, fin: Date.now(), exos, fc: s.fc || null });
   etat.seances.sort((a, b) => a.debut - b.debut);
   etat.seanceEnCours = null;
   sauver();
@@ -2074,4 +2076,41 @@ function silhouette(image, zones, muscles) {
 }
 function schemaMuscles(muscles) {
   return `<div class="schema">${silhouette("00", ZONES_FACE, muscles)}${silhouette("17", ZONES_DOS, muscles)}</div>`;
+}
+
+
+/* ----- Rythme cardiaque (via un Raccourci iPhone) -----
+   Une appli web ne peut pas lire Apple Santé ni les AirPods. Astuce : un Raccourci iPhone lit le rythme
+   cardiaque dans Santé et le COPIE dans le presse-papiers ; l'appli le colle ici. */
+function ecranCoeur() {
+  ouvrir(`<h2>❤️ Rythme cardiaque</h2>
+    <button class="plein vert" onclick="collerCoeur()">Coller depuis le presse-papiers</button>
+    <textarea id="valeursCoeur" rows="3" placeholder="…ou colle ici tes valeurs (une par ligne)"></textarea>
+    <button class="plein" onclick="validerCoeur(document.getElementById('valeursCoeur').value)">Enregistrer</button>
+    <div class="carte"><b>Créer le Raccourci (une seule fois)</b>
+      <p class="petit">Dans l'appli Raccourcis → + → ajoute ces actions dans l'ordre :<br>
+      1. « Rechercher des échantillons Santé » : type = Fréquence cardiaque, date de début = dans les dernières 2 heures.<br>
+      2. « Obtenir les détails des échantillons Santé » : Valeur.<br>
+      3. « Combiner le texte » avec un retour à la ligne.<br>
+      4. « Copier dans le presse-papiers ».<br>
+      Nomme-le « Mon cœur ». Pendant la séance : lance-le, reviens ici et appuie sur « Coller ».</p>
+      <p class="petit">Santé n'enregistre le cœur que si tes AirPods ou ta montre le mesurent (séance lancée dans Fitness / Entraînement).</p></div>`);
+}
+async function collerCoeur() {
+  try {
+    validerCoeur(await navigator.clipboard.readText());
+  } catch (e) {
+    alert("L'iPhone a refusé de lire le presse-papiers. Colle tes valeurs dans la zone de texte.");
+  }
+}
+function validerCoeur(texte) {
+  // on garde les nombres qui ressemblent à un rythme cardiaque (30 à 230)
+  const v = (String(texte).match(/\d+(?:[.,]\d+)?/g) || []).map(x => Math.round(parseFloat(x.replace(",", ".")))).filter(x => x >= 30 && x <= 230);
+  if (!v.length) { alert("Je ne trouve aucun rythme cardiaque dans ce texte."); return; }
+  etat.seanceEnCours.fc = {
+    n: v.length, dernier: v[0], // le raccourci donne le plus récent en premier
+    moy: Math.round(v.reduce((a, b) => a + b, 0) / v.length), min: Math.min(...v), max: Math.max(...v),
+  };
+  sauver();
+  fermer();
 }
