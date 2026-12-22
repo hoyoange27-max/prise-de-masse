@@ -237,7 +237,7 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
 .serie input { flex: 1; min-width: 0; text-align: center; }
 .serie .type { width: 46px; min-height: 40px; padding: 0; color: var(--gris); }
 .serie .ok { width: 46px; min-height: 40px; padding: 0; }
-.serie.fait .ok { background: #22c55e; color: #000; border-color: #22c55e; }
+.serie.fait .ok { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1a1200; border-color: transparent; box-shadow: 0 4px 14px rgba(251, 191, 36, .35); }
 .serie.fait input { opacity: .6; }
 #repos { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: none;
   align-items: center; gap: 6px; background: #141829; border: 1px solid var(--or); border-radius: 14px; padding: 8px 12px; }
@@ -250,7 +250,7 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
 .serie { display: grid; grid-template-columns: 46px 1fr 1fr 1fr 46px; gap: 6px; align-items: center; }
 .serie.entete { color: var(--gris); font-size: 12px; text-align: center; margin-top: 10px; }
 .serie .prec { color: var(--gris); font-size: 13px; text-align: center; }
-.serie.fait { background: rgba(34, 197, 94, .15); border-radius: 10px; }
+.serie.fait { background: rgba(251, 191, 36, .12); border-radius: 10px; }
 .grille-repos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 10px 0; }
 .grille-repos button { min-height: 40px; padding: 4px; font-size: 14px; }
 .grille-repos button.choisi { background: linear-gradient(135deg, #5b8cff, #8b5cff); color: #fff; border-color: var(--or); }
@@ -304,7 +304,7 @@ input:focus, select:focus { border-color: var(--or); background: rgba(110, 139, 
 .categorie { letter-spacing: 1.4px; font-size: 12.5px; }
 .barre { background: rgba(255, 255, 255, .07); height: 12px; border-radius: 10px; }
 .barre div { background: linear-gradient(90deg, #5b8cff, #8b5cff); border-radius: 10px; }
-.serie.fait { background: rgba(34, 197, 94, .14); }
+.serie.fait { background: rgba(251, 191, 36, .12); }
 .serie .ok { border-radius: 14px; }
 #fenetre { border-radius: 26px 26px 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .5); }
 .rangee button { border-radius: 14px; }
