@@ -1,0 +1,1112 @@
+// ===== Appli prise de masse =====
+// Tout est stocké dans le téléphone (localStorage). Pas de serveur.
+
+const REPAS_DEPART = [
+  { id: "matin", nom: "Matin" },
+  { id: "dix", nom: "10h" },
+  { id: "midi", nom: "Midi" },
+  { id: "gouter", nom: "Goûter" },
+  { id: "soir", nom: "Soir" },
+];
+const CATEGORIES = ["Viandes/poissons", "Féculents", "Légumes", "Produits laitiers", "Boissons", "Snacks", "Autres"];
+
+// ---------- 1. Données de départ ----------
+// unite "g" ou "ml" : valeurs pour 100 g / 100 ml. unite "pièce" : valeurs pour 1 pièce.
+const ALIMENTS_DEFAUT = [
+  { id: "poulet", nom: "Poulet cru (Intermarché)", cat: "Viandes/poissons", unite: "g", kcal: 106, prot: 23 },
+  { id: "steak", nom: "Steak haché 5% cru (Netto, 125 g)", cat: "Viandes/poissons", unite: "pièce", kcal: 161, prot: 27.5 },
+  { id: "poischiches", nom: "Pois chiches cuits (Picard)", cat: "Féculents", unite: "g", kcal: 147, prot: 8.3 },
+  { id: "lentillescuites", nom: "Lentilles cuites (Picard)", cat: "Féculents", unite: "g", kcal: 125, prot: 11 },
+  { id: "palmier", nom: "Palmier (biscuit, ~8 g)", cat: "Snacks", unite: "pièce", kcal: 43, prot: 0.5 },
+  { id: "fromageblanc0", nom: "Fromage blanc 0% (Intermarché)", cat: "Produits laitiers", unite: "g", kcal: 46, prot: 7.5 },
+  { id: "thon", nom: "Thon barquette nature", cat: "Viandes/poissons", unite: "pièce", kcal: 65, prot: 15 },
+  { id: "jambon", nom: "Jambon -25% sel (tranche)", cat: "Viandes/poissons", unite: "pièce", kcal: 37, prot: 7 },
+  { id: "chorizo", nom: "Chorizo (tranche 5 g)", cat: "Viandes/poissons", unite: "pièce", kcal: 17.05, prot: 1.2 }, // 341/24 pour 100 g x 5 g
+  { id: "patates", nom: "Patates crues", cat: "Féculents", unite: "g", kcal: 77, prot: 2 },
+  { id: "riz", nom: "Riz cru", cat: "Féculents", unite: "g", kcal: 350, prot: 7 },
+  { id: "pates", nom: "Pâtes crues", cat: "Féculents", unite: "g", kcal: 350, prot: 12 },
+  { id: "lentilles", nom: "Lentilles crues", cat: "Féculents", unite: "g", kcal: 350, prot: 25 },
+  { id: "baguette", nom: "Baguette entière", cat: "Féculents", unite: "pièce", kcal: 700, prot: 21 },
+  { id: "pois", nom: "Petits pois", cat: "Légumes", unite: "g", kcal: 70, prot: 5 },
+  { id: "carottes", nom: "Carottes en rondelles (Picard)", cat: "Légumes", unite: "g", kcal: 31, prot: 0.6 },
+  { id: "fromageblanc", nom: "Fromage blanc entier", cat: "Produits laitiers", unite: "g", kcal: 75, prot: 8 },
+  { id: "lait", nom: "Lait entier", cat: "Boissons", unite: "ml", kcal: 64, prot: 3.3 },
+  { id: "jus", nom: "Jus multifruits", cat: "Boissons", unite: "ml", kcal: 45, prot: 0.5 },
+  { id: "granola", nom: "Paquet de granola (4 biscuits)", cat: "Snacks", unite: "pièce", kcal: 300, prot: 4 },
+  { id: "banane", nom: "Banane", cat: "Snacks", unite: "pièce", kcal: 90, prot: 1 },
+  { id: "compote", nom: "Compote (100 g)", cat: "Snacks", unite: "pièce", kcal: 65, prot: 0.5 },
+  { id: "huile", nom: "Huile d'olive (1 c. à soupe)", cat: "Autres", unite: "pièce", kcal: 90, prot: 0 },
+  // Aliments courants (valeurs moyennes)
+  { id: "oeuf", nom: "Œuf (1 moyen)", cat: "Viandes/poissons", unite: "pièce", kcal: 90, prot: 7.5, glu: 0.5, lip: 6.5 },
+  { id: "dinde", nom: "Escalope de dinde crue", cat: "Viandes/poissons", unite: "g", kcal: 105, prot: 24, glu: 0, lip: 1.5 },
+  { id: "saumon", nom: "Saumon cru", cat: "Viandes/poissons", unite: "g", kcal: 200, prot: 20, glu: 0, lip: 13 },
+  { id: "rizcuit", nom: "Riz cuit", cat: "Féculents", unite: "g", kcal: 130, prot: 2.7, glu: 28, lip: 0.3 },
+  { id: "flocons", nom: "Flocons d'avoine", cat: "Féculents", unite: "g", kcal: 370, prot: 13, glu: 60, lip: 7 },
+  { id: "painmie", nom: "Pain de mie (1 tranche)", cat: "Féculents", unite: "pièce", kcal: 80, prot: 2.5, glu: 14, lip: 1.5 },
+  { id: "yaourt", nom: "Yaourt nature (125 g)", cat: "Produits laitiers", unite: "pièce", kcal: 70, prot: 5, glu: 6, lip: 2.5 },
+  { id: "skyr", nom: "Skyr nature", cat: "Produits laitiers", unite: "g", kcal: 63, prot: 11, glu: 4, lip: 0.2 },
+  { id: "fromagerape", nom: "Fromage râpé", cat: "Produits laitiers", unite: "g", kcal: 380, prot: 26, glu: 1, lip: 30 },
+  { id: "whey", nom: "Whey (1 dose de 30 g)", cat: "Boissons", unite: "pièce", kcal: 120, prot: 24, glu: 3, lip: 1.5 },
+  { id: "pomme", nom: "Pomme (1 moyenne)", cat: "Snacks", unite: "pièce", kcal: 78, prot: 0.4, glu: 17, lip: 0.3 },
+  { id: "orange", nom: "Orange (1 moyenne)", cat: "Snacks", unite: "pièce", kcal: 62, prot: 1.2, glu: 14, lip: 0.2 },
+  { id: "amandes", nom: "Amandes", cat: "Snacks", unite: "g", kcal: 600, prot: 21, glu: 7, lip: 53 },
+  { id: "cacahuete", nom: "Beurre de cacahuète", cat: "Snacks", unite: "g", kcal: 600, prot: 25, glu: 14, lip: 50 },
+  { id: "chocolatnoir", nom: "Chocolat noir", cat: "Snacks", unite: "g", kcal: 550, prot: 7, glu: 45, lip: 38 },
+  { id: "avocat", nom: "Avocat (1 moyen)", cat: "Légumes", unite: "pièce", kcal: 240, prot: 3, glu: 2, lip: 22 },
+];
+
+const REPAS_DEFAUT = {
+  matin: [["jus", 200], ["lait", 250]],
+  dix: [["granola", 2]],
+  midi: [["baguette", 1], ["thon", 1], ["jambon", 4]],
+  gouter: [["granola", 1], ["fromageblanc", 150]],
+  soir: [["poulet", 200], ["patates", 350], ["pois", 100], ["chorizo", 5], ["compote", 1], ["huile", 1]],
+};
+
+// ---------- 2. Sauvegarde ----------
+let etat = JSON.parse(localStorage.getItem("masse") || "null");
+if (!etat) {
+  etat = { aliments: ALIMENTS_DEFAUT, jours: {}, poids: {}, modeles: [], usage: {} };
+}
+// Mise à jour : les nouveaux aliments ajoutés dans le code arrivent aussi sur le téléphone.
+// On ne touche pas aux aliments que tu as déjà (tes modifications restent).
+ALIMENTS_DEFAUT.forEach(a => {
+  if (!etat.aliments.some(x => x.id === a.id)) etat.aliments.push(a);
+});
+function sauver() {
+  localStorage.setItem("masse", JSON.stringify(etat));
+}
+
+// ---------- 2b. Profil et calculs automatiques ----------
+// Les 3 modes : combien de calories on ajoute ou on retire par rapport au maintien
+const MODES = {
+  masse:    { nom: "Prise de masse", ecart: 400,  protParKg: 2.0 },
+  maintien: { nom: "Maintien",       ecart: 0,    protParKg: 1.8 },
+  seche:    { nom: "Sèche",          ecart: -400, protParKg: 2.2 },
+};
+// Niveau d'activité : multiplicateur sur le métabolisme de base
+const ACTIVITES = {
+  1.2:   "Sédentaire (peu de sport)",
+  1.375: "Léger (1-3 séances / semaine)",
+  1.55:  "Modéré (3-5 séances / semaine)",
+  1.725: "Intense (6-7 séances / semaine)",
+};
+// Glucides et lipides (en g) des aliments de départ : [glucides, lipides], mêmes unités que les kcal
+const GLU_LIP = {
+  poulet: [0, 2], steak: [0, 5.5], poischiches: [18, 3], lentillescuites: [17, 1], palmier: [4.5, 2.5],
+  fromageblanc0: [4, 0], thon: [0, 0.5], jambon: [0.3, 1.2], chorizo: [0.1, 1.4], patates: [17, 0.1],
+  riz: [77, 0.7], pates: [71, 1.5], lentilles: [55, 1.5], baguette: [140, 4], pois: [11, 0.5],
+  carottes: [6, 0.2], fromageblanc: [4, 3], lait: [4.7, 3.6], jus: [10.5, 0.1], granola: [45, 11],
+  banane: [20, 0.3], compote: [15, 0.1], huile: [0, 10],
+};
+// Remplit ce qui manque (utile pour les anciennes sauvegardes et les imports)
+function completerEtat() {
+  if (!etat.profil) {
+    etat.profil = { prenom: "", age: 18, sexe: "h", taille: 175, poids: 70, activite: 1.55, mode: "masse" };
+  }
+  if (!etat.repas) etat.repas = REPAS_DEPART.map(r => ({ ...r }));
+  if (!etat.mesures) etat.mesures = {};
+  etat.aliments.forEach(a => {
+    if (a.glu === undefined && GLU_LIP[a.id]) { a.glu = GLU_LIP[a.id][0]; a.lip = GLU_LIP[a.id][1]; }
+  });
+}
+completerEtat();
+function repasListe() {
+  return etat.repas;
+}
+// Poids actuel : la dernière pesée si elle existe, sinon celui du profil
+function poidsActuel() {
+  const dates = Object.keys(etat.poids || {}).sort();
+  return dates.length ? etat.poids[dates[dates.length - 1]] : etat.profil.poids;
+}
+// Formule de Mifflin-St Jeor (métabolisme de base), puis on ajuste selon le mode
+function cibles() {
+  const p = etat.profil;
+  const poids = poidsActuel();
+  const base = 10 * poids + 6.25 * p.taille - 5 * p.age + (p.sexe === "h" ? 5 : -161);
+  const mode = MODES[p.mode];
+  const kcal = Math.round(base * p.activite + mode.ecart);
+  const prot = Math.round(mode.protParKg * poids);
+  const lip = Math.round(kcal * 0.25 / 9);                 // 25 % des calories, 9 kcal par g
+  const glu = Math.round((kcal - prot * 4 - lip * 9) / 4); // le reste, 4 kcal par g
+  return { kcal, prot, lip, glu };
+}
+
+// ---------- 3. Petites fonctions utiles ----------
+function aujourdhui() {
+  return new Date().toLocaleDateString("sv"); // format AAAA-MM-JJ
+}
+function decaler(date, n) {
+  const d = new Date(date + "T12:00:00");
+  d.setDate(d.getDate() + n);
+  return d.toLocaleDateString("sv");
+}
+function aliment(id) {
+  return etat.aliments.find(a => a.id === id);
+}
+// kcal et protéines d'une ligne { id, qte }
+function calcul(ligne) {
+  const a = aliment(ligne.id);
+  if (!a) return { kcal: 0, prot: 0, glu: 0, lip: 0 };
+  const facteur = a.unite === "pièce" ? ligne.qte : ligne.qte / 100;
+  return { kcal: a.kcal * facteur, prot: a.prot * facteur, glu: (a.glu || 0) * facteur, lip: (a.lip || 0) * facteur };
+}
+function texteQte(ligne) {
+  const a = aliment(ligne.id);
+  return a.unite === "pièce" ? ligne.qte + " pièce(s)" : ligne.qte + " " + a.unite;
+}
+function arrondi(x) {
+  return Math.round(x);
+}
+// Récupère le jour (le crée avec les repas par défaut s'il n'existe pas)
+function getJour(date) {
+  if (!etat.jours[date]) {
+    const j = {};
+    repasListe().forEach(r => {
+      j[r.id] = []; // repas vierges chaque jour
+    });
+    etat.jours[date] = j;
+    sauver();
+  }
+  // Si on a ajouté un repas depuis, ce jour-là n'a pas encore sa liste : on la crée
+  repasListe().forEach(r => { if (!etat.jours[date][r.id]) etat.jours[date][r.id] = []; });
+  return etat.jours[date];
+}
+function totalJour(date) {
+  let kcal = 0, prot = 0, glu = 0, lip = 0;
+  const j = getJour(date);
+  repasListe().forEach(r => j[r.id].forEach(l => {
+    const c = calcul(l);
+    kcal += c.kcal; prot += c.prot; glu += c.glu; lip += c.lip;
+  }));
+  return { kcal, prot, glu, lip };
+}
+
+// ---------- 4. Fenêtre du bas ----------
+function ouvrir(html) {
+  document.getElementById("fenetre").innerHTML = html;
+  document.getElementById("fond").classList.remove("cache");
+}
+function fermer() {
+  arreterScan();
+  document.getElementById("fond").classList.add("cache");
+  afficher();
+}
+// Clic à côté de la fenêtre = fermer
+document.getElementById("fond").addEventListener("click", e => {
+  if (e.target.id === "fond") fermer();
+});
+
+// ---------- 5. Navigation ----------
+// On passe d'un écran à l'autre. "historique" garde les écrans visités pour pouvoir revenir.
+let page = "accueil";
+let historique = [];
+let dateVue = aujourdhui();
+
+function aller(nouvelle) {
+  historique.push(page);
+  page = nouvelle;
+  afficher("entree");
+}
+function retour() {
+  page = historique.pop() || "accueil";
+  afficher("sortie");
+}
+// animation = "entree" ou "sortie" quand on change d'écran, rien sinon
+function afficher(animation) {
+  const ecrans = { accueil: pageAccueil, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil };
+  ecrans[page]();
+  const main = document.getElementById("contenu");
+  if (page !== "accueil") main.insertAdjacentHTML("afterbegin", `<button class="retour" onclick="retour()">‹ Retour</button>`);
+  if (animation) {
+    main.className = "";
+    void main.offsetWidth; // oblige le navigateur à relancer l'animation
+    main.className = animation;
+  }
+}
+
+// ---------- Page ACCUEIL ----------
+// Les 4 anneaux : un cercle par valeur, de l'extérieur vers l'intérieur
+const ANNEAUX = [
+  { cle: "kcal", nom: "Calories",  couleur: "#ff5a5f", unite: "kcal" },
+  { cle: "prot", nom: "Protéines", couleur: "#22d3ee", unite: "g" },
+  { cle: "glu",  nom: "Glucides",  couleur: "#d4f04a", unite: "g" },
+  { cle: "lip",  nom: "Lipides",   couleur: "#a78bfa", unite: "g" },
+];
+
+// Petit bonhomme musclé (dessin SVG). Chaque zone a la classe "mu" et un data-zone
+// pour pouvoir les allumer selon tes mesures plus tard.
+const HOMME = `
+<svg class="homme" viewBox="0 0 120 240">
+  <defs>
+    <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="20" r="14" class="peau"/>
+  <rect x="54" y="32" width="12" height="12" rx="4" class="peau"/>
+  <path d="M54 40 L36 52 L84 52 L66 40 Z" class="mu" data-zone="trapezes"/>
+  <circle cx="29" cy="58" r="13" class="mu" data-zone="epaules"/>
+  <circle cx="91" cy="58" r="13" class="mu" data-zone="epaules"/>
+  <path d="M58 52 Q38 48 33 64 Q37 82 58 80 Z" class="mu" data-zone="pectoraux"/>
+  <path d="M62 52 Q82 48 87 64 Q83 82 62 80 Z" class="mu" data-zone="pectoraux"/>
+  <rect x="49" y="84" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
+  <rect x="61" y="84" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
+  <rect x="49" y="98" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
+  <rect x="61" y="98" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
+  <rect x="49" y="112" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
+  <rect x="61" y="112" width="10" height="11" rx="4" class="mu" data-zone="abdos"/>
+  <path d="M38 84 Q42 104 46 124 L46 86 Z" class="mu" data-zone="obliques"/>
+  <path d="M82 84 Q78 104 74 124 L74 86 Z" class="mu" data-zone="obliques"/>
+  <ellipse cx="22" cy="90" rx="9" ry="19" class="mu" data-zone="bras"/>
+  <ellipse cx="98" cy="90" rx="9" ry="19" class="mu" data-zone="bras"/>
+  <ellipse cx="17" cy="128" rx="7" ry="19" class="mu" data-zone="avant-bras"/>
+  <ellipse cx="103" cy="128" rx="7" ry="19" class="mu" data-zone="avant-bras"/>
+  <path d="M44 126 H76 L80 142 H40 Z" class="peau"/>
+  <ellipse cx="48" cy="176" rx="14" ry="32" class="mu" data-zone="cuisses"/>
+  <ellipse cx="72" cy="176" rx="14" ry="32" class="mu" data-zone="cuisses"/>
+  <ellipse cx="47" cy="222" rx="9" ry="16" class="mu" data-zone="mollets"/>
+  <ellipse cx="73" cy="222" rx="9" ry="16" class="mu" data-zone="mollets"/>
+</svg>`;
+
+function pageAccueil() {
+  const t = totalJour(aujourdhui());
+  const c = cibles();
+  const p = etat.profil;
+
+  // Anneaux
+  let cercles = "";
+  ANNEAUX.forEach((a, i) => {
+    const rayon = 92 - i * 18;                       // chaque anneau est plus petit que le précédent
+    const longueur = 2 * Math.PI * rayon;
+    const part = Math.min(1, t[a.cle] / c[a.cle]);
+    cercles += `<circle cx="100" cy="100" r="${rayon}" class="fond-anneau"/>
+      <circle cx="100" cy="100" r="${rayon}" class="anneau" stroke="${a.couleur}"
+        stroke-dasharray="${longueur}" stroke-dashoffset="${longueur}" data-reste="${longueur * (1 - part)}"/>`;
+  });
+  // Légende sous les anneaux
+  const legende = ANNEAUX.map(a => `
+    <div class="leg"><span class="point" style="background:${a.couleur}"></span>
+      <span>${a.nom}</span>
+      <b>${arrondi(t[a.cle])} <span class="petit">/ ${c[a.cle]} ${a.unite}</span></b></div>`).join("");
+
+  const taille = p.taille ? p.taille + " cm" : "—";
+  document.getElementById("contenu").innerHTML = `
+    <div class="salut">
+      <h1>Salut ${p.prenom || ""}</h1>
+      <span class="mode">${MODES[p.mode].nom}</span>
+    </div>
+    <svg class="anneaux" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">${cercles}</g></svg>
+    <div class="carte legende">${legende}</div>
+
+    <div class="carte moi" onclick="aller('jour')">
+      <div class="infos">
+        <div><span class="petit">Prénom</span><br><b>${p.prenom || "—"}</b></div>
+        <div><span class="petit">Âge</span><br><b>${p.age} ans</b></div>
+        <div><span class="petit">Poids</span><br><b>${poidsActuel()} kg</b></div>
+        <div><span class="petit">Taille</span><br><b>${taille}</b></div>
+        <div class="entrer">Ma journée ›</div>
+      </div>
+      <div class="cadre-homme">${HOMME}</div>
+    </div>
+
+    <div class="rangee gros">
+      <button onclick="aller('mesures')">Mesures</button>
+      <button onclick="aller('aliments')">Aliments</button>
+      <button onclick="aller('profil')">Profil</button>
+    </div>`;
+  // On remplit les anneaux juste après l'affichage, pour que ça s'anime
+  setTimeout(() => document.querySelectorAll(".anneau").forEach(e => e.style.strokeDashoffset = e.dataset.reste), 60);
+  // Les muscles s'allument quand la mesure correspondante a augmenté depuis la première
+  document.querySelectorAll(".homme .mu").forEach(e => {
+    const l = luminositeMuscle(e.dataset.zone);
+    e.style.opacity = l;
+    if (l > 0.85) e.classList.add("allume");
+  });
+}
+
+// Quelle mesure correspond à quelle zone du corps
+const ZONE_MESURE = {
+  trapezes: "epaules", epaules: "epaules", pectoraux: "poitrine", bras: "bras",
+  "avant-bras": "avantbras", cuisses: "cuisse", mollets: "mollet",
+};
+// Gain en cm entre la première et la dernière mesure (null s'il n'y a rien)
+function gainMesure(id) {
+  const m = etat.mesures[id] || {};
+  const dates = Object.keys(m).sort();
+  if (!dates.length) return null;
+  return m[dates[dates.length - 1]] - m[dates[0]];
+}
+// Entre 0.35 (pas de mesure) et 1 (au moins +3 cm gagnés)
+function luminositeMuscle(zone) {
+  const id = ZONE_MESURE[zone];
+  if (!id) return 0.5; // abdos, obliques : pas de mesure liée
+  const gain = gainMesure(id);
+  if (gain === null) return 0.35;
+  return 0.6 + 0.4 * Math.min(1, Math.max(0, gain) / 3);
+}
+
+// ---------- Page MESURES ----------
+const MESURES = [
+  { id: "epaules",   nom: "Épaules" },
+  { id: "poitrine",  nom: "Poitrine" },
+  { id: "bras",      nom: "Tour de bras" },
+  { id: "avantbras", nom: "Avant-bras" },
+  { id: "taille",    nom: "Tour de taille" },
+  { id: "hanches",   nom: "Hanches" },
+  { id: "cuisse",    nom: "Cuisse" },
+  { id: "mollet",    nom: "Mollet" },
+];
+// Dernière valeur d'une mesure et la précédente : { date, val, avant }
+function derniereMesure(id) {
+  const m = etat.mesures[id] || {};
+  const dates = Object.keys(m).sort();
+  if (!dates.length) return null;
+  const d = dates[dates.length - 1];
+  return { date: d, val: m[d], avant: dates.length > 1 ? m[dates[dates.length - 2]] : null };
+}
+function pageMesures() {
+  let h = `<h2>Mes mesures</h2>
+    <div class="carte"><div class="ligne" onclick="aller('poids')">
+      <span><b>Poids</b></span><span>${poidsActuel()} kg ›</span></div>`;
+  MESURES.forEach(m => {
+    const d = derniereMesure(m.id);
+    let texte = `<span class="petit">à ajouter</span>`;
+    if (d) {
+      const diff = d.avant === null ? "" : ` <span class="petit">(${d.val - d.avant >= 0 ? "+" : ""}${(d.val - d.avant).toFixed(1)})</span>`;
+      texte = `${d.val} cm${diff}`;
+    }
+    h += `<div class="ligne" onclick="ecranMesure('${m.id}')"><span><b>${m.nom}</b></span><span>${texte} ›</span></div>`;
+  });
+  document.getElementById("contenu").innerHTML = h + `</div>`;
+}
+function ecranMesure(id) {
+  const m = MESURES.find(x => x.id === id);
+  const histo = Object.entries(etat.mesures[id] || {}).sort().reverse().slice(0, 6);
+  const d = derniereMesure(id);
+  ouvrir(`
+    <h2>${m.nom}</h2>
+    <label class="petit">Mesure d'aujourd'hui (cm)</label>
+    <input id="valMesure" type="number" step="0.1" inputmode="decimal" value="${d ? d.val : ""}">
+    <button class="plein vert" onclick="enregistrerMesure('${id}')">Enregistrer</button>
+    ${histo.map(([date, v]) => `<div class="ligne"><span class="petit">${date}</span><span>${v} cm</span></div>`).join("")}
+    <button class="plein" onclick="fermer()">Fermer</button>`);
+}
+function enregistrerMesure(id) {
+  const v = parseFloat(document.getElementById("valMesure").value);
+  if (!v) return;
+  if (!etat.mesures[id]) etat.mesures[id] = {};
+  etat.mesures[id][aujourdhui()] = v;
+  sauver();
+  fermer();
+}
+
+// ---------- Page PROFIL ----------
+function pageProfil() {
+  const p = etat.profil;
+  const c = cibles();
+  const modes = Object.entries(MODES).map(([k, m]) =>
+    `<option value="${k}" ${p.mode === k ? "selected" : ""}>${m.nom}</option>`).join("");
+  const activites = Object.entries(ACTIVITES).map(([k, t]) =>
+    `<option value="${k}" ${p.activite == k ? "selected" : ""}>${t}</option>`).join("");
+  document.getElementById("contenu").innerHTML = `
+    <h2>Mon profil</h2>
+    <div class="carte">
+      <input id="pr-prenom" placeholder="Prénom" value="${p.prenom}">
+      <input id="pr-age" type="number" placeholder="Âge" value="${p.age}">
+      <select id="pr-sexe">
+        <option value="h" ${p.sexe === "h" ? "selected" : ""}>Homme</option>
+        <option value="f" ${p.sexe === "f" ? "selected" : ""}>Femme</option>
+      </select>
+      <input id="pr-taille" type="number" placeholder="Taille (cm)" value="${p.taille}">
+      <input id="pr-poids" type="number" step="0.1" placeholder="Poids (kg)" value="${poidsActuel()}">
+      <select id="pr-activite">${activites}</select>
+      <select id="pr-mode">${modes}</select>
+      <button class="vert plein" onclick="sauverProfil()">Enregistrer</button>
+    </div>
+    <div class="carte">
+      <b>Mes objectifs du jour (calculés)</b>
+      <div class="ligne"><span>Calories</span><span>${c.kcal} kcal</span></div>
+      <div class="ligne"><span>Protéines</span><span>${c.prot} g</span></div>
+      <div class="ligne"><span>Glucides</span><span>${c.glu} g</span></div>
+      <div class="ligne"><span>Lipides</span><span>${c.lip} g</span></div>
+    </div>`;
+}
+function sauverProfil() {
+  const v = id => document.getElementById(id).value;
+  etat.profil = {
+    prenom: v("pr-prenom"), age: +v("pr-age"), sexe: v("pr-sexe"),
+    taille: +v("pr-taille"), poids: +v("pr-poids"),
+    activite: +v("pr-activite"), mode: v("pr-mode"),
+  };
+  // Le poids du profil compte aussi comme pesée du jour
+  etat.poids[aujourdhui()] = etat.profil.poids;
+  sauver();
+  afficher();
+}
+
+// ---------- 6. Page JOURNÉE ----------
+function barre(valeur, cible, classe, couleur) {
+  const pct = Math.min(100, (valeur / cible) * 100);
+  return `<div class="barre"><div class="${classe}" style="width:${pct}%;${couleur ? "background:" + couleur : ""}"></div></div>`;
+}
+
+// Repas dont le bloc est ouvert (on touche le titre pour ouvrir / fermer)
+const ouverts = new Set();
+function basculer(id) {
+  if (ouverts.has(id)) ouverts.delete(id); else ouverts.add(id);
+  afficher();
+}
+function ajouterRepas() {
+  const nom = prompt("Nom du nouveau repas ?");
+  if (!nom) return;
+  etat.repas.push({ id: "r" + Date.now(), nom });
+  sauver();
+  afficher();
+}
+function renommerRepas(id) {
+  const r = etat.repas.find(x => x.id === id);
+  const nom = prompt("Nouveau nom ?", r.nom);
+  if (!nom) return;
+  r.nom = nom;
+  sauver();
+  afficher();
+}
+function supprimerRepas(id) {
+  if (!confirm("Supprimer ce repas ?")) return;
+  etat.repas = etat.repas.filter(x => x.id !== id);
+  sauver();
+  afficher();
+}
+
+function pageJour() {
+  const jour = getJour(dateVue);
+  const t = totalJour(dateVue);
+  const c = cibles();
+  const estAujourdhui = dateVue === aujourdhui();
+
+  // Résumé : une barre par valeur, avec la couleur de son anneau
+  const resume = ANNEAUX.map(a => `
+    <b>${a.nom} : ${arrondi(t[a.cle])} / ${c[a.cle]} ${a.unite}</b>
+    ${barre(t[a.cle], c[a.cle], "", a.couleur)}`).join("");
+
+  let h = `
+    <div class="titre-repas">
+      <button onclick="changerJour(-1)">◀</button>
+      <h2>${estAujourdhui ? "Aujourd'hui" : dateVue}</h2>
+      <button onclick="changerJour(1)">▶</button>
+    </div>
+    <div class="carte">${resume}</div>
+    ${suggestions(t)}`;
+
+  repasListe().forEach(r => {
+    const lignes = jour[r.id];
+    let kc = 0;
+    lignes.forEach(l => kc += calcul(l).kcal);
+    const ouvert = ouverts.has(r.id);
+    h += `<div class="carte bloc">
+      <div class="titre-repas" onclick="basculer('${r.id}')">
+        <b>${r.nom} <span class="petit">${arrondi(kc)} kcal${lignes.length ? " · " + lignes.length + " aliment(s)" : ""}</span></b>
+        <button class="vert" onclick="event.stopPropagation(); ajouterAliment('${r.id}')">+</button>
+      </div>`;
+    if (ouvert) {
+      lignes.forEach((l, i) => {
+        const a = aliment(l.id);
+        const cl = calcul(l);
+        h += `<div class="ligne" onclick="modifierLigne('${r.id}', ${i})">
+          <span>${a ? a.nom : "?"}<br><span class="petit">${a ? texteQte(l) : ""}</span></span>
+          <span class="petit">${arrondi(cl.kcal)} kcal<br>${cl.prot.toFixed(1)} P · ${cl.glu.toFixed(1)} G · ${cl.lip.toFixed(1)} L</span>
+        </div>`;
+      });
+      h += `<div class="rangee">
+          <button onclick="copierRepasHier('${r.id}')">Copier hier</button>
+          <button onclick="sauverModele('${r.id}')">Enregistrer modèle</button>
+          <button onclick="chargerModele('${r.id}')">Modèles</button>
+        </div>
+        <div class="rangee">
+          <button onclick="renommerRepas('${r.id}')">Renommer</button>
+          <button class="rouge" onclick="supprimerRepas('${r.id}')">Supprimer ce repas</button>
+        </div>`;
+    }
+    h += `</div>`;
+  });
+  h += `<button class="plein" onclick="ajouterRepas()">+ Ajouter un repas</button>
+    <button class="plein" onclick="copierJourneeHier()">Copier la journée d'hier</button>`;
+  document.getElementById("contenu").innerHTML = h;
+}
+
+function changerJour(n) {
+  dateVue = decaler(dateVue, n);
+  afficher();
+}
+
+function copierJourneeHier() {
+  const hier = etat.jours[decaler(dateVue, -1)];
+  if (!hier) return alert("Pas de journée d'hier enregistrée.");
+  etat.jours[dateVue] = JSON.parse(JSON.stringify(hier));
+  sauver();
+  afficher();
+}
+function copierRepasHier(repas) {
+  const hier = etat.jours[decaler(dateVue, -1)];
+  if (!hier) return alert("Pas de journée d'hier enregistrée.");
+  getJour(dateVue)[repas] = JSON.parse(JSON.stringify(hier[repas]));
+  sauver();
+  afficher();
+}
+
+// ----- Suggestions quand il manque des calories -----
+function suggestions(t) {
+  const manque = cibles().kcal - t.kcal;
+  if (manque <= 0 || !repasListe().length) return "";
+  const protOk = t.prot >= cibles().prot;
+  // Liste de départ : id, quantité
+  let liste = protOk
+    ? [["huile", 1], ["riz", 100], ["lait", 250], ["granola", 1], ["banane", 1]]
+    : [["huile", 1], ["riz", 100], ["lait", 250], ["fromageblanc", 200], ["pates", 100]];
+  // On garde ceux qui ne dépassent pas trop ce qui manque
+  const petits = liste.filter(([id, q]) => calcul({ id, qte: q }).kcal <= manque + 100);
+  if (petits.length >= 3) liste = petits;
+  liste = liste.slice(0, 3);
+
+  let h = `<div class="carte"><b>Il manque ${arrondi(manque)} kcal</b>
+    <div class="petit">Ajout rapide au dernier repas :</div>`;
+  liste.forEach(([id, q]) => {
+    const l = { id, qte: q };
+    h += `<button class="plein" onclick="ajoutRapide('${id}', ${q})">
+      + ${aliment(id).nom} (${texteQte(l)}) = +${arrondi(calcul(l).kcal)} kcal</button>`;
+  });
+  return h + "</div>";
+}
+function ajoutRapide(id, qte) {
+  getJour(dateVue)[repasListe()[repasListe().length - 1].id].push({ id, qte });
+  sauver();
+  afficher();
+}
+
+// ----- Ajouter un aliment à un repas -----
+let actionChoix = null; // fonction appelée quand on a choisi un aliment
+
+function ajouterAliment(repas) {
+  ecranChoix(id => {
+    ecranQuantite(id, null, qte => {
+      getJour(dateVue)[repas].push({ id, qte });
+      etat.usage[id] = (etat.usage[id] || 0) + 1; // pour les favoris
+      sauver();
+      fermer();
+    });
+  });
+}
+
+// Écran : liste des aliments avec recherche
+function ecranChoix(action) {
+  actionChoix = action;
+  ouvrir(`
+    <input id="recherche" placeholder="Rechercher…" oninput="majListeChoix()">
+    <select id="choixMagasin" onchange="etat.magasin = this.value; sauver()" style="width:100%;margin-top:8px">
+      <option value="">Magasin : tous</option>
+      ${MAGASINS.map(m => `<option ${etat.magasin === m ? "selected" : ""}>${m}</option>`).join("")}
+    </select>
+    <div class="rangee">
+      <button onclick="chercherEnLigne()">🌐 Chercher en ligne</button>
+      <button onclick="ecranScan()">📷 Scanner</button>
+    </div>
+    <div id="resultatsEnLigne"></div>
+    <div id="listeChoix"></div>
+    <button class="plein" onclick="ecranCreer()">+ Créer un aliment</button>
+    <button class="plein" onclick="fermer()">Annuler</button>`);
+  majListeChoix();
+}
+function majListeChoix() {
+  const filtre = document.getElementById("recherche").value.toLowerCase();
+  const visibles = etat.aliments.filter(a => a.nom.toLowerCase().includes(filtre));
+  let h = "";
+  const ligneAliment = a => `<div class="ligne" onclick="actionChoix('${a.id}')">
+      <span>${a.nom}</span><span class="petit">${a.kcal} kcal / ${a.unite === "pièce" ? "pièce" : "100 " + a.unite}</span></div>`;
+
+  // Favoris = les plus utilisés (seulement sans recherche)
+  if (!filtre) {
+    const favoris = visibles.filter(a => etat.usage[a.id]).sort((a, b) => etat.usage[b.id] - etat.usage[a.id]).slice(0, 5);
+    if (favoris.length) {
+      h += `<div class="categorie">⭐ Favoris</div>` + favoris.map(ligneAliment).join("");
+    }
+  }
+  CATEGORIES.forEach(cat => {
+    const dans = visibles.filter(a => a.cat === cat);
+    if (dans.length) h += `<div class="categorie">${cat}</div>` + dans.map(ligneAliment).join("");
+  });
+  document.getElementById("listeChoix").innerHTML = h || "<p class='petit'>Aucun résultat.</p>";
+}
+
+// Écran : taper la quantité, voir kcal et protéines tout de suite
+// ligneExistante = null (ajout) ou { repas, index } (modification)
+let qteId = null;
+function ecranQuantite(id, ligneExistante, valider) {
+  const a = aliment(id);
+  qteId = id;
+  const unite = a.unite === "pièce" ? "pièce(s)" : a.unite;
+  const depart = ligneExistante ? ligneExistante.qte : (a.unite === "pièce" ? 1 : 100);
+  window.validerQte = valider;
+  ouvrir(`
+    <h2>${a.nom}</h2>
+    <label>Quantité (${unite})</label>
+    <input id="qte" type="number" inputmode="decimal" value="${depart}" oninput="majApercu()">
+    <div class="apercu" id="apercu"></div>
+    <button class="plein vert" onclick="window.validerQte(parseFloat(document.getElementById('qte').value) || 0)">Valider</button>
+    ${ligneExistante ? `
+      <button class="plein" onclick="remplacerLigne('${ligneExistante.repas}', ${ligneExistante.index})">Remplacer par un autre aliment</button>
+      <button class="plein rouge" onclick="supprimerLigne('${ligneExistante.repas}', ${ligneExistante.index})">Supprimer</button>` : ""}
+    <button class="plein" onclick="fermer()">Annuler</button>`);
+  majApercu();
+}
+function majApercu() {
+  const qte = parseFloat(document.getElementById("qte").value) || 0;
+  const c = calcul({ id: qteId, qte });
+  document.getElementById("apercu").textContent = `${arrondi(c.kcal)} kcal · ${c.prot.toFixed(1)} P · ${c.glu.toFixed(1)} G · ${c.lip.toFixed(1)} L`;
+}
+
+// ----- Modifier / remplacer / supprimer une ligne -----
+function modifierLigne(repas, index) {
+  const ligne = getJour(dateVue)[repas][index];
+  ecranQuantite(ligne.id, { repas, index, qte: ligne.qte }, qte => {
+    ligne.qte = qte;
+    sauver();
+    fermer();
+  });
+}
+function supprimerLigne(repas, index) {
+  getJour(dateVue)[repas].splice(index, 1);
+  sauver();
+  fermer();
+}
+// Remplacer : on choisit un autre aliment, la quantité reste la même
+function remplacerLigne(repas, index) {
+  const ligne = getJour(dateVue)[repas][index];
+  ecranChoix(nouvelId => {
+    ligne.id = nouvelId;
+    sauver();
+    fermer();
+  });
+}
+
+// ----- Créer un aliment -----
+function ecranCreer() {
+  ouvrir(`
+    <h2>Nouvel aliment</h2>
+    <input id="cNom" placeholder="Nom">
+    <select id="cCat" style="width:100%;margin-top:8px">${CATEGORIES.map(c => `<option>${c}</option>`).join("")}</select>
+    <select id="cUnite" style="width:100%;margin-top:8px">
+      <option value="g">pour 100 g</option>
+      <option value="ml">pour 100 ml</option>
+      <option value="pièce">par pièce</option>
+    </select>
+    <input id="cKcal" type="number" inputmode="decimal" placeholder="kcal" style="margin-top:8px">
+    <input id="cProt" type="number" inputmode="decimal" placeholder="protéines (g)" style="margin-top:8px">
+    <input id="cGlu" type="number" inputmode="decimal" placeholder="glucides (g)" style="margin-top:8px">
+    <input id="cLip" type="number" inputmode="decimal" placeholder="lipides (g)" style="margin-top:8px">
+    <button class="plein vert" onclick="creerAliment()">Créer</button>
+    <button class="plein" onclick="fermer()">Annuler</button>`);
+}
+function creerAliment() {
+  const nom = document.getElementById("cNom").value.trim();
+  if (!nom) return alert("Il faut un nom.");
+  const a = {
+    id: "a" + Date.now(),
+    nom,
+    cat: document.getElementById("cCat").value,
+    unite: document.getElementById("cUnite").value,
+    kcal: parseFloat(document.getElementById("cKcal").value) || 0,
+    prot: parseFloat(document.getElementById("cProt").value) || 0,
+    glu: parseFloat(document.getElementById("cGlu").value) || 0,
+    lip: parseFloat(document.getElementById("cLip").value) || 0,
+  };
+  etat.aliments.push(a);
+  sauver();
+  fermer();
+}
+
+// ----- Repas types (modèles) -----
+function sauverModele(repas) {
+  const lignes = getJour(dateVue)[repas];
+  if (!lignes.length) return alert("Ce repas est vide.");
+  const nom = prompt("Nom du modèle ? (ex : Soir poulet-patates)");
+  if (!nom) return;
+  etat.modeles.push({ nom, lignes: JSON.parse(JSON.stringify(lignes)) });
+  sauver();
+  alert("Modèle enregistré !");
+}
+function chargerModele(repas) {
+  if (!etat.modeles.length) return alert("Aucun modèle enregistré.");
+  let h = "<h2>Modèles</h2>";
+  etat.modeles.forEach((m, i) => {
+    h += `<div class="ligne">
+      <span onclick="appliquerModele('${repas}', ${i})" style="flex:1">${m.nom}</span>
+      <button class="rouge" onclick="supprimerModele(${i}, '${repas}')">✕</button></div>`;
+  });
+  ouvrir(h + `<button class="plein" onclick="fermer()">Fermer</button>`);
+}
+function appliquerModele(repas, i) {
+  // On remplace le contenu du repas par le modèle
+  getJour(dateVue)[repas] = JSON.parse(JSON.stringify(etat.modeles[i].lignes));
+  sauver();
+  fermer();
+}
+function supprimerModele(i, repas) {
+  etat.modeles.splice(i, 1);
+  sauver();
+  if (etat.modeles.length) chargerModele(repas); else fermer();
+}
+
+// ---------- 7. Page POIDS ----------
+function moyenne(liste) {
+  return liste.reduce((s, x) => s + x, 0) / liste.length;
+}
+// Moyenne des poids entre (date - 6 jours) et date
+function moyenne7(date) {
+  const valeurs = [];
+  for (let i = 0; i < 7; i++) {
+    const p = etat.poids[decaler(date, -i)];
+    if (p) valeurs.push(p);
+  }
+  return valeurs.length ? moyenne(valeurs) : null;
+}
+
+function pagePoids() {
+  const dates = Object.keys(etat.poids).sort();
+  const dernier = dates[dates.length - 1];
+
+  let h = `<h2>Poids du matin (à jeun)</h2>
+    <div class="carte">
+      <input id="poidsSaisi" type="number" step="0.1" inputmode="decimal" placeholder="ex : 70.4"
+        value="${etat.poids[aujourdhui()] || ""}">
+      <button class="plein vert" onclick="enregistrerPoids()">Enregistrer</button>
+    </div>
+    <canvas id="graphique" width="600" height="300"></canvas>`;
+
+  if (dernier) {
+    const m = moyenne7(dernier);
+    const avant = moyenne7(decaler(dernier, -7));
+    h += `<div class="carte">Moyenne 7 jours : <b>${m.toFixed(2)} kg</b><br>`;
+    let variation = null;
+    if (avant) {
+      variation = m - avant;
+      h += `Variation : <b>${variation >= 0 ? "+" : ""}${variation.toFixed(2)} kg / semaine</b>`;
+    } else {
+      h += `<span class="petit">Variation : il faut plus de données.</span>`;
+    }
+    h += `</div>`;
+
+    // Conseil seulement après 14 jours de suivi
+    const jours = (new Date(dernier) - new Date(dates[0])) / 86400000;
+    if (variation !== null && jours >= 14) {
+      let conseil;
+      if (variation < 0.1) conseil = "Poids stable : ajoute 150–200 kcal par jour.";
+      else if (variation > 0.5) conseil = "Tu prends trop vite : enlève 150–200 kcal par jour.";
+      else if (variation >= 0.2 && variation <= 0.3) conseil = "Parfait, ne change rien !";
+      else conseil = "Tu es proche de l'objectif (+0,2 à +0,3 kg/sem), continue.";
+      h += `<div class="conseil">💡 ${conseil}</div>`;
+    } else {
+      h += `<div class="carte petit">Le conseil automatique apparaît après 14 jours de suivi.</div>`;
+    }
+  }
+  document.getElementById("contenu").innerHTML = h;
+  dessinerGraphique();
+}
+
+function enregistrerPoids() {
+  const p = parseFloat(document.getElementById("poidsSaisi").value);
+  if (!p) return;
+  etat.poids[aujourdhui()] = p;
+  sauver();
+  afficher();
+}
+
+// Graphique des 30 derniers jours : points = poids, ligne verte = moyenne 7 jours
+function dessinerGraphique() {
+  const canvas = document.getElementById("graphique");
+  const g = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const points = [], moyennes = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = decaler(aujourdhui(), -i);
+    points.push(etat.poids[d] || null);
+    moyennes.push(etat.poids[d] ? moyenne7(d) : null);
+  }
+  const vals = points.filter(x => x);
+  g.fillStyle = "#aaa";
+  g.font = "18px sans-serif";
+  if (!vals.length) {
+    g.fillText("Pas encore de poids enregistré", 150, H / 2);
+    return;
+  }
+  const min = Math.min(...vals) - 0.5, max = Math.max(...vals) + 0.5;
+  const x = i => 40 + (i / 29) * (W - 60);
+  const y = v => H - 30 - ((v - min) / (max - min)) * (H - 60);
+
+  g.fillText(max.toFixed(1), 2, 30);
+  g.fillText(min.toFixed(1), 2, H - 30);
+
+  // points
+  g.fillStyle = "#f0d36b";
+  points.forEach((v, i) => {
+    if (v) { g.beginPath(); g.arc(x(i), y(v), 5, 0, 7); g.fill(); }
+  });
+  // ligne de moyenne
+  g.strokeStyle = "#d4af37";
+  g.lineWidth = 3;
+  g.beginPath();
+  let debut = true;
+  moyennes.forEach((v, i) => {
+    if (!v) return;
+    if (debut) { g.moveTo(x(i), y(v)); debut = false; } else g.lineTo(x(i), y(v));
+  });
+  g.stroke();
+}
+
+// ---------- 7b. Recherche en ligne (Open Food Facts) et scan ----------
+// Open Food Facts : base de données gratuite des produits de supermarché (valeurs pour 100 g).
+const MAGASINS = ["Lidl", "Carrefour", "Intermarché", "Leclerc", "Auchan", "Netto", "Casino", "Monoprix", "Picard", "Aldi", "Super U"];
+const CHAMPS_OFF = "code,product_name,brands,stores,nutriments";
+let resultatsOFF = []; // les aliments trouvés, pour pouvoir les choisir ensuite
+
+// Transforme un produit Open Food Facts en aliment de l'appli (null s'il n'a pas de calories)
+function produitVersAliment(p) {
+  const n = p.nutriments || {};
+  const kcal = parseFloat(n["energy-kcal_100g"]);
+  if (isNaN(kcal) || !p.product_name) return null;
+  const marque = p.brands ? " (" + p.brands.split(",")[0].trim() + ")" : "";
+  const v = cle => Math.round((parseFloat(n[cle]) || 0) * 10) / 10;
+  return {
+    id: "off" + p.code, nom: p.product_name + marque, cat: "Autres", unite: "g",
+    kcal: Math.round(kcal), prot: v("proteins_100g"), glu: v("carbohydrates_100g"), lip: v("fat_100g"),
+    magasin: p.stores || "",
+  };
+}
+// Un fetch qui s'arrête au bout de 10 secondes
+async function telecharger(url) {
+  const stop = new AbortController();
+  const minuteur = setTimeout(() => stop.abort(), 10000);
+  try {
+    const reponse = await fetch(url, { signal: stop.signal });
+    return await reponse.json();
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+// Cherche des produits par nom, éventuellement dans un seul magasin
+async function rechercheOFF(mot, magasin) {
+  let url = "https://fr.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=25"
+    + "&fields=" + CHAMPS_OFF + "&search_terms=" + encodeURIComponent(mot);
+  if (magasin) {
+    // Les magasins sont écrits sans accent ni espace dans Open Food Facts (ex : super-u)
+    const tag = magasin.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "-");
+    url += "&tagtype_0=stores&tag_contains_0=contains&tag_0=" + tag;
+  }
+  const donnees = await telecharger(url);
+  return (donnees.products || []).map(produitVersAliment).filter(a => a);
+}
+async function chercherEnLigne() {
+  const mot = document.getElementById("recherche").value.trim();
+  const zone = document.getElementById("resultatsEnLigne");
+  if (!mot) { zone.innerHTML = "<p class='petit'>Tape d'abord le nom d'un aliment.</p>"; return; }
+  zone.innerHTML = "<p class='petit'>Recherche en ligne…</p>";
+  try {
+    let liste = await rechercheOFF(mot, etat.magasin);
+    let note = "";
+    // Rien dans ce magasin : on cherche partout
+    if (!liste.length && etat.magasin) {
+      liste = await rechercheOFF(mot, "");
+      note = `Rien trouvé chez ${etat.magasin}, voici les résultats de tous les magasins.`;
+    }
+    resultatsOFF = liste;
+    if (!liste.length) { zone.innerHTML = "<p class='petit'>Aucun résultat.</p>"; return; }
+    zone.innerHTML = `<div class="categorie">🌐 En ligne</div>` + (note ? `<p class="petit">${note}</p>` : "")
+      + liste.map((a, i) => `<div class="ligne" onclick="choisirEnLigne(${i})">
+          <span>${a.nom}<br><span class="petit">${a.magasin || "magasin inconnu"}</span></span>
+          <span class="petit">${a.kcal} kcal<br>${a.prot} P · ${a.glu} G · ${a.lip} L</span></div>`).join("");
+  } catch (e) {
+    zone.innerHTML = "<p class='petit'>Pas de connexion ou service indisponible. Réessaie plus tard.</p>";
+  }
+}
+// On garde l'aliment dans la liste (il marchera ensuite hors ligne) puis on demande la quantité
+function ajouterEtChoisir(a) {
+  if (!aliment(a.id)) etat.aliments.push(a);
+  sauver();
+  actionChoix(a.id);
+}
+function choisirEnLigne(i) {
+  ajouterEtChoisir(resultatsOFF[i]);
+}
+
+// ----- Scan du code-barres avec la caméra (bibliothèque ZXing) -----
+let lecteur = null;
+function arreterScan() {
+  if (lecteur) { lecteur.reset(); lecteur = null; }
+}
+function ecranScan() {
+  ouvrir(`
+    <h2>Scanner un code-barres</h2>
+    <video id="video" playsinline muted style="width:100%;border-radius:14px;background:#000"></video>
+    <p class="petit" id="etatScan">Vise le code-barres…</p>
+    <input id="codeManuel" inputmode="numeric" placeholder="ou tape le code-barres">
+    <button class="plein" onclick="chercherCode(document.getElementById('codeManuel').value)">Chercher ce code</button>
+    <button class="plein" onclick="fermer()">Annuler</button>`);
+  const message = t => document.getElementById("etatScan").textContent = t;
+  if (typeof ZXing === "undefined" || !navigator.mediaDevices) {
+    return message("Caméra indisponible ici (il faut une adresse https). Tape le code à la main.");
+  }
+  // On ne cherche que les codes-barres des produits (EAN / UPC)
+  const formats = new Map();
+  formats.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+    ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E,
+  ]);
+  lecteur = new ZXing.BrowserMultiFormatReader(formats);
+  lecteur.decodeFromConstraints({ video: { facingMode: "environment" } }, "video", resultat => {
+    if (resultat) chercherCode(resultat.getText());
+  }).catch(() => message("Impossible d'ouvrir la caméra (autorisation refusée ?). Tape le code à la main."));
+}
+async function chercherCode(code) {
+  code = String(code).replace(/\D/g, "");
+  if (!code) return;
+  arreterScan();
+  ouvrir(`<p>Recherche du produit ${code}…</p>`);
+  try {
+    const donnees = await telecharger(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${CHAMPS_OFF}`);
+    const a = donnees.status === 1 ? produitVersAliment(donnees.product) : null;
+    if (a) return ajouterEtChoisir(a);
+    ouvrir(`<p>Produit introuvable (ou sans valeurs nutritionnelles).</p>
+      <button class="plein" onclick="ecranCreer()">+ Le créer moi-même</button>
+      <button class="plein" onclick="fermer()">Fermer</button>`);
+  } catch (e) {
+    ouvrir(`<p>Pas de connexion. Réessaie plus tard.</p><button class="plein" onclick="fermer()">Fermer</button>`);
+  }
+}
+
+// ---------- 8. Page ALIMENTS ----------
+function pageAliments() {
+  let h = `<h2>Aliments</h2>
+    <p class="petit">Touche un aliment pour changer ses valeurs (après lecture de l'emballage par exemple).</p>
+    <button class="plein vert" onclick="ecranCreer()">+ Créer un aliment</button>
+    <button class="plein" onclick="ecranColler()">Coller depuis Claude</button>`;
+  CATEGORIES.forEach(cat => {
+    const dans = etat.aliments.filter(a => a.cat === cat);
+    if (!dans.length) return;
+    h += `<div class="categorie">${cat}</div>`;
+    dans.forEach(a => {
+      h += `<div class="ligne" onclick="ecranModifierAliment('${a.id}')">
+        <span>${a.nom}</span>
+        <span class="petit">${a.kcal} kcal · ${a.prot} P · ${a.glu || 0} G · ${a.lip || 0} L<br>${a.unite === "pièce" ? "par pièce" : "pour 100 " + a.unite}</span></div>`;
+    });
+  });
+  h += `<div class="carte">
+      <b>Sauvegarde</b>
+      <button class="plein" onclick="exporter()">Exporter (JSON)</button>
+      <button class="plein" onclick="document.getElementById('fichier').click()">Importer (JSON)</button>
+      <input type="file" id="fichier" accept=".json" style="display:none" onchange="importer(this)">
+    </div>`;
+  document.getElementById("contenu").innerHTML = h;
+}
+
+function ecranModifierAliment(id) {
+  const a = aliment(id);
+  ouvrir(`
+    <h2>${a.nom}</h2>
+    <label class="petit">kcal (${a.unite === "pièce" ? "par pièce" : "pour 100 " + a.unite})</label>
+    <input id="mKcal" type="number" inputmode="decimal" value="${a.kcal}">
+    <label class="petit">Protéines (g)</label>
+    <input id="mProt" type="number" inputmode="decimal" value="${a.prot}">
+    <label class="petit">Glucides (g)</label>
+    <input id="mGlu" type="number" inputmode="decimal" value="${a.glu || 0}">
+    <label class="petit">Lipides (g)</label>
+    <input id="mLip" type="number" inputmode="decimal" value="${a.lip || 0}">
+    <button class="plein vert" onclick="enregistrerAliment('${id}')">Enregistrer</button>
+    <button class="plein" onclick="fermer()">Annuler</button>`);
+}
+function enregistrerAliment(id) {
+  const a = aliment(id);
+  a.kcal = parseFloat(document.getElementById("mKcal").value) || 0;
+  a.prot = parseFloat(document.getElementById("mProt").value) || 0;
+  a.glu = parseFloat(document.getElementById("mGlu").value) || 0;
+  a.lip = parseFloat(document.getElementById("mLip").value) || 0;
+  sauver();
+  fermer();
+}
+
+// ----- Coller un aliment depuis Claude -----
+// Le texte demandé à Claude pour qu'il réponde dans le bon format
+const DEMANDE_CLAUDE = `Donne-moi la fiche nutritionnelle de cet aliment pour mon appli : [NOM DE L'ALIMENT, marque/magasin]. Réponds uniquement avec une ligne JSON de ce format : {"nom":"...","cat":"Viandes/poissons|Féculents|Légumes|Produits laitiers|Boissons|Snacks|Autres","unite":"g|ml|pièce","kcal":0,"prot":0,"glu":0,"lip":0}. Les kcal, protéines, glucides (glu) et lipides (lip) sont pour 100 g (ou 100 ml), ou par pièce si unite = pièce.`;
+
+function ecranColler() {
+  ouvrir(`
+    <h2>Coller depuis Claude</h2>
+    <p class="petit">1. Copie la demande, 2. envoie-la à Claude en remplaçant le nom de l'aliment, 3. colle sa réponse ici.</p>
+    <button class="plein" onclick="copierDemande()">Copier la demande pour Claude</button>
+    <textarea id="collage" rows="5" placeholder='{"nom":"...","cat":"...","unite":"g","kcal":0,"prot":0,"glu":0,"lip":0}'
+      style="width:100%;margin-top:8px;font-size:15px;border-radius:10px;padding:10px;background:transparent;color:#f2f2f2;border:1px solid #262626"></textarea>
+    <button class="plein vert" onclick="collerAliment()">Ajouter l'aliment</button>
+    <button class="plein" onclick="fermer()">Annuler</button>`);
+}
+function copierDemande() {
+  navigator.clipboard.writeText(DEMANDE_CLAUDE).then(() => alert("Demande copiée !"));
+}
+function collerAliment() {
+  const texte = document.getElementById("collage").value;
+  // On garde seulement ce qui ressemble à du JSON (Claude peut ajouter des ``` autour)
+  const morceau = texte.match(/[\[{][\s\S]*[\]}]/);
+  if (!morceau) return alert("Je ne trouve pas de fiche dans ce texte.");
+  let donnees;
+  try {
+    donnees = JSON.parse(morceau[0]);
+  } catch (e) {
+    return alert("Format invalide. Redemande à Claude de respecter le format.");
+  }
+  if (!Array.isArray(donnees)) donnees = [donnees];
+  let ajoutes = 0;
+  donnees.forEach(d => {
+    if (!d.nom) return;
+    etat.aliments.push({
+      id: "a" + Date.now() + ajoutes,
+      nom: String(d.nom),
+      cat: CATEGORIES.includes(d.cat) ? d.cat : "Autres",
+      unite: ["g", "ml", "pièce"].includes(d.unite) ? d.unite : "g",
+      kcal: parseFloat(d.kcal) || 0,
+      prot: parseFloat(d.prot) || 0,
+      glu: parseFloat(d.glu) || 0,
+      lip: parseFloat(d.lip) || 0,
+    });
+    ajoutes++;
+  });
+  if (!ajoutes) return alert("Aucun aliment trouvé.");
+  sauver();
+  fermer();
+}
+
+// ----- Export / import -----
+function exporter() {
+  const blob = new Blob([JSON.stringify(etat, null, 2)], { type: "application/json" });
+  const lien = document.createElement("a");
+  lien.href = URL.createObjectURL(blob);
+  lien.download = "prise-de-masse.json";
+  lien.click();
+}
+function importer(input) {
+  const fichier = input.files[0];
+  if (!fichier) return;
+  const lecteur = new FileReader();
+  lecteur.onload = () => {
+    try {
+      etat = JSON.parse(lecteur.result);
+      completerEtat();
+      sauver();
+      afficher();
+      alert("Import réussi !");
+    } catch (e) {
+      alert("Fichier invalide.");
+    }
+  };
+  lecteur.readAsText(fichier);
+}
+
+// ---------- 9. Démarrage ----------
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+afficher();

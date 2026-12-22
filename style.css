@@ -1,0 +1,95 @@
+/* Design : fond noir, cartes en verre dépoli, accent corail, anneaux colorés */
+:root {
+  --fond: #000;
+  --carte: rgba(255,255,255,.05);
+  --ligne: rgba(255,255,255,.10);
+  --texte: #f2f2f2;
+  --gris: #8a8a8a;
+  --or: #ff6b5e;
+  --or-clair: #ff9d8f;
+  --rouge: #c0392b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: radial-gradient(circle at 50% -10%, #261340, #000 60%) fixed; min-height: 100vh; color: var(--texte);
+  font-family: system-ui, sans-serif; font-size: 17px;
+}
+main { padding: 12px 14px 40px; max-width: 600px; margin: auto; }
+h2 { margin: 10px 0; font-weight: 600; color: var(--texte); letter-spacing: .5px; }
+.petit { color: var(--gris); font-size: 14px; }
+
+/* Boutons et champs */
+button, input, select {
+  font-size: 17px; border-radius: 10px; padding: 12px;
+  background: transparent; color: var(--texte); border: 1px solid var(--ligne);
+}
+input:focus, select:focus { outline: none; border-color: var(--or); }
+button { min-height: 48px; }
+.vert { background: var(--or); color: #000; font-weight: bold; border-color: var(--or); } /* bouton principal */
+.rouge { color: #e74c3c; border-color: #e74c3c; }
+.plein { width: 100%; margin-top: 8px; }
+input { width: 100%; }
+select { background: #000; }
+
+
+/* Cartes */
+.carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: 20px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 14px; margin: 12px 0; }
+.titre-repas { display: flex; justify-content: space-between; align-items: center; }
+.ligne {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 4px; border-top: 1px solid var(--ligne); cursor: pointer;
+}
+.rangee { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.rangee button { flex: 1; font-size: 14px; padding: 8px; min-height: 40px; color: var(--gris); }
+
+/* Barres de progression */
+.barre { background: #1c1c1c; border-radius: 8px; height: 10px; margin: 6px 0 12px; overflow: hidden; }
+.barre div { background: var(--or); height: 100%; }
+.barre div.prot { background: var(--or-clair); }
+
+/* Fenêtre du bas */
+#fond {
+  position: fixed; inset: 0; background: rgba(0,0,0,.85);
+  display: flex; align-items: flex-end; z-index: 10;
+}
+#fond.cache { display: none; }
+#fenetre {
+  background: var(--carte); border: 1px solid var(--ligne); width: 100%; max-height: 90vh; overflow-y: auto;
+  border-radius: 16px 16px 0 0; padding: 14px; max-width: 600px; margin: auto;
+}
+.categorie { color: var(--or); margin: 14px 0 2px; font-weight: bold; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+.apercu { font-size: 20px; text-align: center; margin: 12px 0; color: var(--or-clair); }
+
+canvas { width: 100%; height: 200px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px; }
+.conseil { border: 1px solid var(--or); border-radius: 14px; padding: 14px; margin: 12px 0; color: var(--or-clair); }
+
+/* ----- Navigation et animations ----- */
+.retour { border: none; color: var(--gris); padding: 4px 0; min-height: 40px; font-size: 18px; }
+@keyframes entree { from { opacity: 0; transform: scale(.9) translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes sortie { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+main.entree { animation: entree .4s ease-out; }
+main.sortie { animation: sortie .35s ease-out; }
+
+/* ----- Accueil ----- */
+.salut { display: flex; justify-content: space-between; align-items: center; }
+.salut h1 { margin: 6px 0; font-size: 28px; }
+.mode { background: var(--or); color: #000; font-weight: bold; font-size: 13px; padding: 5px 12px; border-radius: 20px; }
+.anneaux { display: block; width: 82%; max-width: 300px; margin: 10px auto; }
+.fond-anneau { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 14; }
+.anneau { fill: none; stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1); }
+.legende { padding: 6px 14px; }
+.leg { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.leg b { margin-left: auto; }
+.point { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+.moi { display: flex; justify-content: space-between; align-items: stretch; cursor: pointer; border-color: rgba(255,255,255,.2); }
+.moi:active { transform: scale(.98); }
+.infos { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.entrer { color: var(--or); font-weight: bold; margin-top: 6px; }
+.cadre-homme { width: 46%; max-width: 150px; }
+.homme { width: 100%; height: auto; }
+.homme .peau { fill: #23202b; stroke: rgba(255,255,255,.15); stroke-width: 1; }
+.homme .mu { fill: url(#gm); stroke: rgba(0,0,0,.35); stroke-width: 1; transition: opacity 1s; }
+.homme .mu.allume { filter: drop-shadow(0 0 4px #ff5a5f); }
+.gros button { min-height: 54px; font-size: 16px; color: var(--texte); background: var(--carte); border-radius: 16px; }
+.bloc .titre-repas { cursor: pointer; }
