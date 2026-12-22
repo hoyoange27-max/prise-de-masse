@@ -882,16 +882,25 @@ function produitVersAliment(p) {
     magasin: p.stores || "",
   };
 }
-// Un fetch qui s'arrête au bout de 10 secondes
+// Un fetch qui s'arrête au bout de 10 secondes.
+// Le serveur Open Food Facts est parfois occupé (erreur 5xx) : on réessaie jusqu'à 4 fois.
 async function telecharger(url) {
-  const stop = new AbortController();
-  const minuteur = setTimeout(() => stop.abort(), 10000);
-  try {
-    const reponse = await fetch(url, { signal: stop.signal });
-    return await reponse.json();
-  } finally {
-    clearTimeout(minuteur);
+  let derniereErreur;
+  for (let essai = 0; essai < 4; essai++) {
+    if (essai > 0) await new Promise(r => setTimeout(r, 1500));
+    const stop = new AbortController();
+    const minuteur = setTimeout(() => stop.abort(), 10000);
+    try {
+      const reponse = await fetch(url, { signal: stop.signal });
+      if (reponse.status >= 500) { derniereErreur = new Error("serveur occupé"); continue; }
+      return await reponse.json();
+    } catch (e) {
+      derniereErreur = e;
+    } finally {
+      clearTimeout(minuteur);
+    }
   }
+  throw derniereErreur;
 }
 // Cherche des produits par nom, éventuellement dans un seul magasin
 async function rechercheOFF(mot, magasin) {
