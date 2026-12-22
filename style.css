@@ -310,3 +310,24 @@ input:focus, select:focus { border-color: var(--or); background: rgba(110, 139, 
 .rangee button { border-radius: 14px; }
 .retour, .petit-bouton { background: none; }
 .accueil .moi, .carte.resume { background: var(--carte); }
+
+
+/* ===== Série validée : une vraie carte dorée, un bouton rond qui "pop" et une onde de lumière ===== */
+.serie { border-radius: 18px; padding: 3px; position: relative; overflow: hidden; transition: background .35s, box-shadow .35s; }
+.serie.fait {
+  background: linear-gradient(90deg, rgba(251, 191, 36, .22), rgba(251, 191, 36, .05) 70%);
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .35);
+}
+.serie.fait .type { background: rgba(251, 191, 36, .18); color: #fbbf24; border-color: transparent; font-weight: bold; }
+.serie.fait input { opacity: 1; color: #fde68a; background: rgba(251, 191, 36, .08); }
+.serie .ok { border-radius: 50%; width: 44px; height: 44px; min-height: 44px; padding: 0; justify-self: center; display: grid; place-items: center; color: var(--gris); }
+.serie .ok svg { stroke-dasharray: 30; stroke-dashoffset: 30; transition: stroke-dashoffset .3s; }
+.serie.fait .ok { background: linear-gradient(135deg, #fde047, #f59e0b); color: #2a1a00; box-shadow: 0 0 0 4px rgba(251, 191, 36, .18), 0 6px 18px rgba(251, 191, 36, .45); }
+.serie.fait .ok svg { stroke-dashoffset: 0; }
+/* uniquement sur la série qu'on vient de valider */
+.serie.neuve .ok { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.serie.neuve::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 236, 170, .45) 50%, transparent 70%); transform: translateX(-100%); animation: eclat .8s ease-out; pointer-events: none; }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes eclat { to { transform: translateX(100%); } }
+.serie .ok svg { stroke-dashoffset: 0; opacity: .3; transition: opacity .3s; }
+.serie.fait .ok svg { opacity: 1; }

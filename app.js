@@ -1747,12 +1747,12 @@ function pageSeance() {
     e.series.forEach((x, j) => {
       const prec = x.t === "w" ? avant.w[nW++] : avant.n[nN++];
       const num = x.t === "w" ? "É" : x.t === "d" ? "D" : x.t === "f" ? "Éch" : nN;
-      h += `<div class="serie ${x.ok ? "fait" : ""}">
+      h += `<div class="serie ${x.ok ? "fait" : ""} ${serieNeuve === i + "-" + j ? "neuve" : ""}">
         <button class="type" onclick="menuSerie(${i},${j})">${num}</button>
         <span class="prec">${prec ? ecrireKg(prec.kg) + "kg × " + prec.reps : "—"}</span>
         <input type="number" inputmode="decimal" placeholder="kg" value="${x.kg}" oninput="majSerie(${i},${j},'kg',this.value)">
         <input type="number" inputmode="numeric" placeholder="reps" value="${x.reps}" oninput="majSerie(${i},${j},'reps',this.value)">
-        <button class="ok" onclick="validerSerie(${i},${j})">✓</button></div>`;
+        <button class="ok" onclick="validerSerie(${i},${j})"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
     });
     h += `<button class="plein" onclick="ajouterSerie(${i})">+ Ajouter une série</button></div>`;
   });
@@ -1762,6 +1762,7 @@ function pageSeance() {
     <div style="height:90px"></div>`;
   document.getElementById("contenu").innerHTML = h;
   majChrono();
+  setTimeout(() => { serieNeuve = ""; }, 900); // l'animation ne se rejoue pas aux affichages suivants
 }
 function basculerNote(i) {
   const e = etat.seanceEnCours.exos[i];
@@ -1822,9 +1823,11 @@ function typeSerie(i, j, t) {
   sauver();
   fermer();
 }
+let serieNeuve = ""; // la série qu'on vient de valider (pour l'animer une seule fois)
 function validerSerie(i, j) {
   const x = etat.seanceEnCours.exos[i].series[j];
   x.ok = !x.ok;
+  serieNeuve = x.ok ? i + "-" + j : "";
   sauver();
   const repos = reposDe(etat.seanceEnCours.exos[i].ex);
   if (x.ok && repos) lancerRepos(x.t === "w" ? Math.min(45, repos) : repos);
