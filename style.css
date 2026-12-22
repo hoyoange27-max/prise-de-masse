@@ -277,3 +277,4 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
 .schema { display: flex; justify-content: center; gap: 14px; align-items: flex-end; margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--ligne); }
 .mini-homme { position: relative; flex: none; height: 150px; width: 58px; }
 .schema-exo .mini-homme { height: 150px; width: 58px; }
+#reposVerrou { position: relative; font-size: 11px; color: var(--gris); }

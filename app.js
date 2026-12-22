@@ -1902,7 +1902,7 @@ function barreRepos() {
   if (!b) {
     b = document.createElement("div");
     b.id = "repos";
-    b.innerHTML = `<div id="reposProgres"></div><span id="reposTemps"></span>
+    b.innerHTML = `<div id="reposProgres"></div><span id="reposTemps"></span><small id="reposVerrou"></small>
       <button onclick="ajusterRepos(-15)">−15</button><button onclick="ajusterRepos(15)">+15</button><button onclick="reposFin=0">Passer</button>`;
     document.body.appendChild(b);
   }
@@ -2119,6 +2119,11 @@ function verrouActif() { return !!etat.ecranVerrou && "mediaSession" in navigato
 function basculerVerrou() {
   if (!etat.ecranVerrou && !confirm("Pendant le repos, l'écran verrouillé affichera ton chrono et la prochaine série À LA PLACE de ta musique (elle sera mise en pause). Activer ?")) return;
   etat.ecranVerrou = !etat.ecranVerrou;
+  if (etat.ecranVerrou) {
+    preparerLecteur();
+    lecteurVerrou.src = fichierSon(1, 0);
+    lecteurVerrou.play().then(() => lecteurVerrou.pause()).catch(() => {});
+  }
   sauver();
   afficher();
 }
@@ -2130,7 +2135,7 @@ function fichierSon(secondes, freq) {
   texte(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); texte(8, "WAVEfmt "); v.setUint32(16, 16, true);
   v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, taux, true); v.setUint32(28, taux * 2, true);
   v.setUint16(32, 2, true); v.setUint16(34, 16, true); texte(36, "data"); v.setUint32(40, n * 2, true);
-  for (let k = 0; k < n; k++) v.setInt16(44 + k * 2, freq ? Math.sin(2 * Math.PI * freq * k / taux) * 9000 : 0, true);
+  for (let k = 0; k < n; k++) v.setInt16(44 + k * 2, freq ? Math.sin(2 * Math.PI * freq * k / taux) * 9000 : (Math.random() - 0.5) * 60, true);
   return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
 }
 // La prochaine série pas encore validée, après celle qu'on vient de faire (i, j)
@@ -2147,26 +2152,42 @@ function prochaineSerie(i, j) {
   }
   return { titre: "Dernière série faite", texte: "Tu peux terminer ta séance" };
 }
+// Le lecteur est créé une seule fois et accroché à la page (l'iPhone est plus coopératif comme ça)
+function preparerLecteur() {
+  if (lecteurVerrou) return;
+  lecteurVerrou = document.createElement("audio");
+  lecteurVerrou.setAttribute("playsinline", "");
+  lecteurVerrou.preload = "auto";
+  document.body.appendChild(lecteurVerrou);
+}
+function statutVerrou(texte) {
+  const e = document.getElementById("reposVerrou");
+  if (e) e.textContent = texte;
+}
 function demarrerVerrou(i, j) {
-  if (!lecteurVerrou) lecteurVerrou = new Audio();
-  sonSilence = sonSilence || fichierSon(1, 0);
+  preparerLecteur();
+  sonSilence = sonSilence || fichierSon(10, 0);
   lecteurVerrou.loop = true;
   lecteurVerrou.onended = null;
   lecteurVerrou.src = sonSilence;
-  lecteurVerrou.play().catch(() => {});
   verrouOuvert = true;
+  statutVerrou("🔒 …");
   const p = prochaineSerie(i, j);
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title: p.titre, artist: p.texte, album: "Repos",
-    artwork: [{ src: "icon-192.png", sizes: "192x192", type: "image/png" }],
-  });
-  const action = (nom, f) => { try { navigator.mediaSession.setActionHandler(nom, f); } catch (e) {} };
-  action("seekbackward", () => ajusterRepos(-15));
-  action("seekforward", () => ajusterRepos(15));
-  action("nexttrack", () => { reposFin = 0; });
-  action("pause", () => { reposFin = 0; });
-  action("play", () => {});
-  majPositionVerrou();
+  // Le texte de l'écran verrouillé est posé une fois que le son joue vraiment
+  lecteurVerrou.play().then(() => {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: p.titre, artist: p.texte, album: "Repos",
+      artwork: [{ src: "icon-192.png", sizes: "192x192", type: "image/png" }],
+    });
+    const action = (nom, f) => { try { navigator.mediaSession.setActionHandler(nom, f); } catch (e) {} };
+    action("seekbackward", () => ajusterRepos(-15));
+    action("seekforward", () => ajusterRepos(15));
+    action("nexttrack", () => { reposFin = 0; });
+    action("pause", () => { reposFin = 0; });
+    action("play", () => {});
+    majPositionVerrou();
+    statutVerrou("🔒 actif");
+  }).catch(e => statutVerrou("🔒 refusé : " + (e.name || "erreur")));
 }
 // Met à jour la barre de progression de l'écran verrouillé
 function majPositionVerrou() {
