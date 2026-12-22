@@ -883,10 +883,10 @@ function produitVersAliment(p) {
   };
 }
 // Un fetch qui s'arrête au bout de 10 secondes.
-// Le serveur Open Food Facts est parfois occupé (erreur 5xx) : on réessaie jusqu'à 4 fois.
-async function telecharger(url) {
+// Le serveur Open Food Facts est parfois occupé (erreur 5xx) : on réessaie quelques fois.
+async function telecharger(url, essais = 4) {
   let derniereErreur;
-  for (let essai = 0; essai < 4; essai++) {
+  for (let essai = 0; essai < essais; essai++) {
     if (essai > 0) await new Promise(r => setTimeout(r, 1500));
     const stop = new AbortController();
     const minuteur = setTimeout(() => stop.abort(), 10000);
@@ -902,17 +902,35 @@ async function telecharger(url) {
   }
   throw derniereErreur;
 }
-// Cherche des produits par nom, éventuellement dans un seul magasin
-async function rechercheOFF(mot, magasin) {
+// Les magasins sont écrits sans accent ni espace dans Open Food Facts (ex : super-u)
+function etiquetteMagasin(magasin) {
+  return magasin.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-");
+}
+// Recherche principale : le moteur récent d'Open Food Facts (plus stable)
+async function rechercheRecente(mot, magasin) {
+  let q = mot;
+  if (magasin) q += ` stores:"${etiquetteMagasin(magasin)}"`;
+  const url = "https://search.openfoodfacts.org/search?page_size=25&langs=fr&fields=" + CHAMPS_OFF + "&q=" + encodeURIComponent(q);
+  const donnees = await telecharger(url, 2);
+  // On remet les produits au même format que l'ancien moteur
+  const enTexte = x => Array.isArray(x) ? x.map(t => t.replace(/^[a-z]{2}:/, "")).join(", ") : x;
+  return (donnees.hits || []).map(h => produitVersAliment({ ...h, brands: enTexte(h.brands), stores: enTexte(h.stores) })).filter(a => a);
+}
+// Recherche de secours : l'ancien moteur
+async function rechercheAncienne(mot, magasin) {
   let url = "https://fr.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=25"
     + "&fields=" + CHAMPS_OFF + "&search_terms=" + encodeURIComponent(mot);
-  if (magasin) {
-    // Les magasins sont écrits sans accent ni espace dans Open Food Facts (ex : super-u)
-    const tag = magasin.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "-");
-    url += "&tagtype_0=stores&tag_contains_0=contains&tag_0=" + tag;
-  }
-  const donnees = await telecharger(url);
+  if (magasin) url += "&tagtype_0=stores&tag_contains_0=contains&tag_0=" + etiquetteMagasin(magasin);
+  const donnees = await telecharger(url, 3);
   return (donnees.products || []).map(produitVersAliment).filter(a => a);
+}
+// Cherche des produits par nom, éventuellement dans un seul magasin
+async function rechercheOFF(mot, magasin) {
+  try {
+    return await rechercheRecente(mot, magasin);
+  } catch (e) {
+    return await rechercheAncienne(mot, magasin); // si le premier moteur ne répond pas
+  }
 }
 async function chercherEnLigne() {
   const mot = document.getElementById("recherche").value.trim();
