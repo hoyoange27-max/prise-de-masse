@@ -265,10 +265,12 @@ function retour() {
   history.back();
 }
 let dernierRetour = 0;
-window.addEventListener("popstate", () => {
+window.addEventListener("popstate", e => {
   dernierRetour = Date.now();
   if (fenetreOuverte()) fermer();
-  page = historique.pop() || "accueil";
+  historique.pop();
+  // L'écran voulu est noté dans l'historique du navigateur : plus fiable qu'une liste à part
+  page = (e.state && e.state.ecran) || "accueil";
   afficher("sortie");
 });
 
@@ -296,6 +298,7 @@ function afficher(animation) {
   const dessiner = () => {
     const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil };
     ecrans[page]();
+    window.scrollTo(0, 0); // chaque écran démarre en haut (sinon on garde l'ancien défilement et ça saute)
     const main = document.getElementById("contenu");
     main.dataset.page = page;
     if (page !== "accueil") main.insertAdjacentHTML("afterbegin", `<button class="retour" onclick="retour()">‹ Retour</button>`);

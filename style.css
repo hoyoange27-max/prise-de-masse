@@ -184,6 +184,8 @@ main.entree > :nth-child(6) { animation-delay: .30s; }
 main.entree > :nth-child(n+7) { animation-delay: .36s; }
 /* Si le téléphone sait faire la transition "partagée", on enlève le zoom simple de tout l'écran */
 html.vt main.entree, html.vt main.sortie { animation: none; }
+/* Idem pour l'arrivée un par un des blocs : avec la transition partagée elle se superpose et fait « sauter » l'écran */
+html.vt main.entree > *, html.vt main.sortie > *, html.vt main.entree .accueil > *, html.vt main.sortie .accueil > *, html.vt main.entree .barre div { animation: none; }
 
 /* Les barres de la journée se remplissent */
 @keyframes remplir { from { width: 0; } }
