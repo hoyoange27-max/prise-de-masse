@@ -227,9 +227,10 @@ function ouvrir(html) {
     document.body.classList.add("fige");
   }
   const fenetre = document.getElementById("fenetre");
-  fenetre.innerHTML = html;
-  fenetre.scrollTop = 0;
+  // Un bouton Annuler collé en haut de la fenêtre : plus besoin de descendre tout en bas
+  fenetre.innerHTML = `<button class="annuler-haut" onclick="fermer()">✕ Annuler</button>` + html;
   fond.classList.remove("cache");
+  fenetre.scrollTop = 0; // la fenêtre s'ouvre toujours tout en haut (à faire une fois qu'elle est visible)
 }
 function fermer() {
   arreterScan();

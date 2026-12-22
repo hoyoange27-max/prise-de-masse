@@ -213,3 +213,9 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
 @keyframes fondu-sortant { to { opacity: 0; transform: scale(.97); } }
 @keyframes fondu-entrant { from { opacity: 0; transform: scale(.94); } }
 @keyframes fondu-entrant-retour { from { opacity: 0; transform: scale(1.05); } }
+
+/* Bouton Annuler collé en haut des fenêtres */
+.annuler-haut {
+  position: sticky; top: -14px; z-index: 3; width: 100%; text-align: left; border: none;
+  background: #08080b; color: var(--gris); min-height: 44px; padding: 8px 0; margin-bottom: 6px;
+}
