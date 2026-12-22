@@ -231,6 +231,7 @@ function ouvrir(html) {
   fenetre.innerHTML = `<button class="annuler-haut" onclick="fermer()">✕ Annuler</button>` + html;
   fond.classList.remove("cache");
   fenetre.scrollTop = 0; // la fenêtre s'ouvre toujours tout en haut (à faire une fois qu'elle est visible)
+  peindreTous();
 }
 function fermer() {
   arreterScan();
@@ -299,6 +300,7 @@ function afficher(animation) {
     const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil, muscu: pageMuscu, seances: pageSeances, seance: pageSeance, exercices: pageExercices };
     ecrans[page]();
     if (animation) window.scrollTo(0, 0); // un nouvel écran démarre en haut (sans animation = simple mise à jour : on reste où on est)
+    peindreTous();
     const main = document.getElementById("contenu");
     main.dataset.page = page;
     if (page !== "accueil") main.insertAdjacentHTML("afterbegin", `<button class="retour" onclick="retour()">‹ Retour</button>`);
@@ -347,11 +349,7 @@ const ZONES = [
   ["cuisses", 170, 830, 110, 230], ["cuisses", 315, 830, 110, 230],
   ["mollets", 140, 1030, 70, 170], ["mollets", 350, 1030, 70, 170],
 ];
-const HOMME = `<div class="homme"><img src="homme/00.webp" alt=""><div class="zones">${ZONES.map(([z, cx, cy, l, h]) => {
-  const pct = (v, total) => (v / total * 100).toFixed(2) + "%";
-  l *= 1.5; h *= 1.4; // la tache de lumière déborde un peu pour bien se voir
-  return `<span class="zone" data-zone="${z}" style="left:${pct(cx - l / 2 - CADRE.x, CADRE.l)};top:${pct(cy - h / 2 - CADRE.y, CADRE.h)};width:${pct(l, CADRE.l)};height:${pct(h, CADRE.h)}"></span>`;
-}).join("")}</div></div>`;
+const HOMME = `<div class="homme"><img src="homme/00.webp" alt=""><canvas class="muscles" data-src="homme/00.webp"></canvas></div>`;
 
 // Affiche l'image numéro n du tour (0 à 29). Les lueurs ne se voient que quand il est presque de face.
 function montrerImage(n) {
@@ -360,7 +358,7 @@ function montrerImage(n) {
   if (!img) return;
   img.src = "homme/" + String(imageHomme).padStart(2, "0") + ".webp";
   const ecart = Math.min(imageHomme, NB_IMAGES - imageHomme); // distance à la vue de face
-  document.querySelector(".homme .zones").style.opacity = ecart == 0 ? 1 : ecart == 1 ? 0.4 : 0;
+  document.querySelector(".homme .muscles").style.opacity = ecart == 0 ? 1 : 0; // les muscles allumés ne se voient que de face
 }
 
 // Glisser le doigt (ou la souris) sur le personnage = le faire tourner
@@ -481,11 +479,9 @@ function pageAccueil() {
   // On remplit les anneaux juste après l'affichage, pour que ça s'anime
   animerAnneaux();
   // Les muscles s'allument quand la mesure correspondante a augmenté depuis la première
-  document.querySelectorAll(".homme .zone").forEach(e => {
-    const l = lueurMuscle(e.dataset.zone);
-    e.style.opacity = l;
-    if (l > 0.6) e.classList.add("allume");
-  });
+  const allumes = ZONES.map(([z, cx, cy, l, h]) => [cx, cy, l, h, lueurMuscle(z)]).filter(x => x[4] > 0);
+  document.querySelector(".homme .muscles").dataset.zones = JSON.stringify(allumes);
+  peindreTous();
   activerRotation();
 }
 
@@ -2043,9 +2039,6 @@ function lueurEntrainement(zone) {
   return n ? 0.25 + 0.75 * Math.min(1, n / 12) : 0;
 }
 
-// ---------- Démarrage (tout à la fin : tout le code ci-dessus doit être chargé avant le premier affichage) ----------
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-afficher();
 
 
 /* ----- Schéma des muscles travaillés (comme dans Hevy) : vue de face + vue de dos ----- */
@@ -2067,12 +2060,8 @@ const ZONES_DOS = [
 ];
 // Une silhouette (face ou dos) avec les muscles de la liste "muscles" allumés
 function silhouette(image, zones, muscles) {
-  const pct = (v, total) => (v / total * 100).toFixed(2) + "%";
-  const taches = zones.filter(([m]) => muscles.includes(m)).map(([, cx, cy, l, h]) => {
-    l *= 1.5; h *= 1.4;
-    return `<span class="zone" style="left:${pct(cx - l / 2, CADRE.l)};top:${pct(cy - h / 2, CADRE.h)};width:${pct(l, CADRE.l)};height:${pct(h, CADRE.h)}"></span>`;
-  }).join("");
-  return `<div class="mini-homme"><img src="homme/${image}.webp" alt="">${taches}</div>`;
+  const allumes = zones.filter(([m]) => muscles.includes(m)).map(([, cx, cy, l, h]) => [cx, cy, l, h, 1]);
+  return `<div class="mini-homme"><img src="homme/${image}.webp" alt=""><canvas class="muscles" data-src="homme/${image}.webp" data-zones='${JSON.stringify(allumes)}'></canvas></div>`;
 }
 function schemaMuscles(muscles) {
   return `<div class="schema">${silhouette("00", ZONES_FACE, muscles)}${silhouette("17", ZONES_DOS, muscles)}</div>`;
@@ -2114,3 +2103,51 @@ function validerCoeur(texte) {
   sauver();
   fermer();
 }
+
+
+/* ----- Muscles "allumés" : on éclaire la peau elle-même, pas un nuage rouge par-dessus -----
+   Pour chaque point de l'image, on regarde s'il est de la peau (pas le short, pas les cheveux, pas le fond)
+   et s'il est dans une zone allumée. Si oui, on le rend rouge-orangé lumineux en gardant le relief du muscle. */
+const imagesCache = {};
+function chargerImage(src) {
+  if (!imagesCache[src]) imagesCache[src] = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+  return imagesCache[src];
+}
+// zones = [[centre x, centre y, largeur, hauteur, intensité de 0 à 1]] en unités de CADRE (480 x 1238)
+async function peindreMuscles(canvas, src, zones) {
+  const img = await chargerImage(src);
+  canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+  const g = canvas.getContext("2d");
+  g.drawImage(img, 0, 0);
+  if (!zones.length) return;
+  const W = canvas.width, H = canvas.height, k = W / CADRE.l;
+  const data = g.getImageData(0, 0, W, H), p = data.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    const r = p[i], gr = p[i + 1], b = p[i + 2];
+    if (p[i + 3] < 40 || r < 110 || gr < 0.45 * r) continue; // pas de la peau (fond, cheveux, short rouge)
+    // force de la lueur : 1 au centre de la zone, qui s'éteint doucement sur les bords
+    let w = 0;
+    for (const [cx, cy, l, h, force] of zones) {
+      const dx = (x / k - cx) / (l * 0.65), dy = (y / k - cy) / (h * 0.65);
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1) w = Math.max(w, force * Math.min(1, (1 - d) * 2.2));
+    }
+    if (!w) continue;
+    p[i] = Math.min(255, r + (255 - r) * w * 0.85);
+    p[i + 1] = gr * (1 - 0.6 * w) + 30 * w;
+    p[i + 2] = b * (1 - 0.75 * w) + 20 * w;
+  }
+  g.putImageData(data, 0, 0);
+}
+// Peint tous les canvas "muscles" de la page (on les remplit après chaque affichage)
+function peindreTous() {
+  document.querySelectorAll("canvas.muscles").forEach(c => {
+    peindreMuscles(c, c.dataset.src, JSON.parse(c.dataset.zones || "[]"));
+  });
+}
+
+// ---------- Démarrage (tout à la fin : tout le code ci-dessus doit être chargé avant le premier affichage) ----------
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+afficher();
+
