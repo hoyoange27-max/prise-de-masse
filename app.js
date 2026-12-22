@@ -288,7 +288,7 @@ document.addEventListener("touchend", e => {
 }, { passive: true });
 // animation = "entree" ou "sortie" quand on change d'écran, rien sinon
 function afficher(animation) {
-  const ecrans = { accueil: pageAccueil, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil };
+  const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil };
   ecrans[page]();
   const main = document.getElementById("contenu");
   main.dataset.page = page;
@@ -311,19 +311,19 @@ const ANNEAUX = [
 
 // Le mannequin est une image (créée avec Gemini, fond noir). Par-dessus, des taches de lumière
 // s'allument sur les muscles dont la mesure a augmenté.
-// Image rognée : on part de l'original 619 x 1100, rogné à x=90, y=40, 440 de large, 1045 de haut.
-const CADRE = { x: 90, y: 40, l: 440, h: 1045 };
-// [zone, centre x, centre y, largeur, hauteur] en pixels de l'image d'origine
+// Image du mannequin : 362 x 1000 pixels (pas de rognage supplémentaire).
+const CADRE = { x: 0, y: 0, l: 362, h: 1000 };
+// [zone, centre x, centre y, largeur, hauteur] en pixels de l'image
 const ZONES = [
-  ["epaules", 185, 270, 110, 90], ["epaules", 437, 270, 110, 90],
-  ["trapezes", 262, 236, 80, 50], ["trapezes", 362, 236, 80, 50],
-  ["pectoraux", 268, 322, 110, 90], ["pectoraux", 357, 322, 110, 90],
-  ["bras", 160, 385, 70, 150], ["bras", 465, 385, 70, 150],
-  ["avant-bras", 148, 545, 60, 150], ["avant-bras", 470, 545, 60, 150],
-  ["abdos", 310, 420, 120, 140],
-  ["obliques", 232, 432, 50, 110], ["obliques", 388, 432, 50, 110],
-  ["cuisses", 240, 790, 110, 200], ["cuisses", 383, 790, 110, 200],
-  ["mollets", 222, 950, 80, 160], ["mollets", 405, 950, 80, 160],
+  ["epaules", 62, 205, 100, 80], ["epaules", 305, 205, 100, 80],
+  ["trapezes", 130, 180, 70, 45], ["trapezes", 240, 180, 70, 45],
+  ["pectoraux", 135, 255, 100, 70], ["pectoraux", 230, 255, 100, 70],
+  ["bras", 50, 340, 55, 130], ["bras", 318, 330, 55, 130],
+  ["avant-bras", 38, 480, 50, 130], ["avant-bras", 330, 490, 50, 130],
+  ["abdos", 183, 350, 100, 130],
+  ["obliques", 115, 360, 45, 100], ["obliques", 255, 360, 45, 100],
+  ["cuisses", 135, 650, 90, 220], ["cuisses", 235, 650, 90, 220],
+  ["mollets", 120, 880, 65, 170], ["mollets", 255, 880, 65, 170],
 ];
 const HOMME = `<div class="homme"><img src="homme.webp" alt="">${ZONES.map(([z, cx, cy, l, h]) => {
   const pct = (v, total) => (v / total * 100).toFixed(2) + "%";
@@ -331,12 +331,8 @@ const HOMME = `<div class="homme"><img src="homme.webp" alt="">${ZONES.map(([z, 
   return `<span class="zone" data-zone="${z}" style="left:${pct(cx - l / 2 - CADRE.x, CADRE.l)};top:${pct(cy - h / 2 - CADRE.y, CADRE.h)};width:${pct(l, CADRE.l)};height:${pct(h, CADRE.h)}"></span>`;
 }).join("")}</div>`;
 
-function pageAccueil() {
-  const t = totalJour(aujourdhui());
-  const c = cibles();
-  const p = etat.profil;
-
-  // Anneaux
+// Dessine les 4 anneaux : un cercle par valeur, de l'extérieur vers l'intérieur
+function cerclesAnneaux(t, c) {
   let cercles = "";
   ANNEAUX.forEach((a, i) => {
     const rayon = 92 - i * 18;                       // chaque anneau est plus petit que le précédent
@@ -346,11 +342,38 @@ function pageAccueil() {
       <circle cx="100" cy="100" r="${rayon}" class="anneau" stroke="${a.couleur}"
         stroke-dasharray="${longueur}" stroke-dashoffset="${longueur}" data-reste="${longueur * (1 - part)}"/>`;
   });
-  // Légende sous les anneaux
-  const legende = ANNEAUX.map(a => `
+  return cercles;
+}
+// Les chiffres à côté (ou sous) les anneaux. detail = true : on ajoute ce qu'il reste à manger
+function legendeAnneaux(t, c, detail) {
+  return ANNEAUX.map(a => `
     <div class="leg"><span class="point" style="background:${a.couleur}"></span>
-      <span>${a.nom}</span>
-      <b>${arrondi(t[a.cle])} <span class="petit">/ ${c[a.cle]}</span></b></div>`).join("");
+      <span>${a.nom}${detail ? `<br><span class="petit">${t[a.cle] >= c[a.cle] ? "objectif atteint" : "reste " + arrondi(c[a.cle] - t[a.cle]) + " " + a.unite}</span>` : ""}</span>
+      <b>${arrondi(t[a.cle])} <span class="petit">/ ${c[a.cle]}${detail ? " " + a.unite : ""}</span></b></div>`).join("");
+}
+// On remplit les anneaux juste après l'affichage, pour que ça s'anime
+function animerAnneaux() {
+  setTimeout(() => document.querySelectorAll(".anneau").forEach(e => e.style.strokeDashoffset = e.dataset.reste), 60);
+}
+
+// ---------- Page ANNEAUX (en grand) : on y arrive en touchant les anneaux de l'accueil ----------
+function pageAnneaux() {
+  const t = totalJour(aujourdhui());
+  const c = cibles();
+  document.getElementById("contenu").innerHTML = `
+    <h2>Aujourd'hui</h2>
+    <svg class="anneaux grand" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">${cerclesAnneaux(t, c)}</g></svg>
+    <div class="carte legende grande">${legendeAnneaux(t, c, true)}</div>`;
+  animerAnneaux();
+}
+
+function pageAccueil() {
+  const t = totalJour(aujourdhui());
+  const c = cibles();
+  const p = etat.profil;
+
+  const cercles = cerclesAnneaux(t, c);
+  const legende = legendeAnneaux(t, c);
 
   const taille = p.taille ? p.taille + " cm" : "—";
   document.getElementById("contenu").innerHTML = `
@@ -359,7 +382,7 @@ function pageAccueil() {
         <h1>Salut ${p.prenom || ""}</h1>
         <span class="mode">${MODES[p.mode].nom}</span>
       </div>
-      <div class="haut">
+      <div class="haut" onclick="aller('anneaux')">
         <svg class="anneaux" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">${cercles}</g></svg>
         <div class="legende">${legende}</div>
       </div>
@@ -382,7 +405,7 @@ function pageAccueil() {
       </div>
     </div>`;
   // On remplit les anneaux juste après l'affichage, pour que ça s'anime
-  setTimeout(() => document.querySelectorAll(".anneau").forEach(e => e.style.strokeDashoffset = e.dataset.reste), 60);
+  animerAnneaux();
   // Les muscles s'allument quand la mesure correspondante a augmenté depuis la première
   document.querySelectorAll(".homme .zone").forEach(e => {
     const l = lueurMuscle(e.dataset.zone);
@@ -562,7 +585,7 @@ function pageJour() {
       <button onclick="changerJour(1)">▶</button>
     </div>
     <div class="carte">${resume}</div>
-    ${suggestions(t)}`;
+`;
 
   repasListe().forEach(r => {
     const lignes = jour[r.id];
@@ -616,35 +639,6 @@ function copierRepasHier(repas) {
   const hier = etat.jours[decaler(dateVue, -1)];
   if (!hier) return alert("Pas de journée d'hier enregistrée.");
   getJour(dateVue)[repas] = JSON.parse(JSON.stringify(hier[repas]));
-  sauver();
-  afficher();
-}
-
-// ----- Suggestions quand il manque des calories -----
-function suggestions(t) {
-  const manque = cibles().kcal - t.kcal;
-  if (manque <= 0 || !repasListe().length) return "";
-  const protOk = t.prot >= cibles().prot;
-  // Liste de départ : id, quantité
-  let liste = protOk
-    ? [["huile", 1], ["riz", 100], ["lait", 250], ["granola", 1], ["banane", 1]]
-    : [["huile", 1], ["riz", 100], ["lait", 250], ["fromageblanc", 200], ["pates", 100]];
-  // On garde ceux qui ne dépassent pas trop ce qui manque
-  const petits = liste.filter(([id, q]) => calcul({ id, qte: q }).kcal <= manque + 100);
-  if (petits.length >= 3) liste = petits;
-  liste = liste.slice(0, 3);
-
-  let h = `<div class="carte"><b>Il manque ${arrondi(manque)} kcal</b>
-    <div class="petit">Ajout rapide au dernier repas :</div>`;
-  liste.forEach(([id, q]) => {
-    const l = { id, qte: q };
-    h += `<button class="plein" onclick="ajoutRapide('${id}', ${q})">
-      + ${aliment(id).nom} (${texteQte(l)}) = +${arrondi(calcul(l).kcal)} kcal</button>`;
-  });
-  return h + "</div>";
-}
-function ajoutRapide(id, qte) {
-  getJour(dateVue)[repasListe()[repasListe().length - 1].id].push({ id, qte });
   sauver();
   afficher();
 }
