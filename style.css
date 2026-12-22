@@ -126,7 +126,7 @@ main[data-page="accueil"] { padding-bottom: 12px; }
 }
 .homme .zone.allume { animation: lueur 2.6s ease-in-out infinite; }
 @keyframes lueur { 50% { filter: brightness(1.5); } }
-.accueil .cadre-homme { width: 52%; }
+.accueil .cadre-homme { width: 36%; justify-content: flex-end; } /* le personnage est collé à droite : plus de place pour les textes */
 
 /* ----- Barre du haut du téléphone : la page passe dessous, fond noir ----- */
 html { background: #000; }
@@ -155,7 +155,7 @@ main[data-page="accueil"] { padding-bottom: calc(12px + env(safe-area-inset-bott
 .haut .anneaux { width: 50%; }
 .haut .leg { font-size: 15px; padding: 8px 0; gap: 7px; }
 .haut .leg b { font-size: 16px; white-space: nowrap; margin-left: auto; }
-.accueil .infos { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 14px 8px; width: 48%; }
+.accueil .infos { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 14px 8px; width: 60%; }
 .accueil .entrer { grid-column: 1 / 3; align-self: end; margin-top: 0; }
 .accueil .infos { grid-template-rows: auto auto 1fr; }
 
@@ -264,3 +264,9 @@ html[data-sens="sortie"]::view-transition-new(root) { animation-name: fondu-entr
 .mini-homme img { width: 100%; height: 100%; display: block; }
 .schema-exo { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; }
 .schema-exo .mini-homme { height: 150px; }
+
+/* Séance : les chiffres prennent la place, le schéma reste à droite */
+.stats-seance { gap: 12px; align-items: center; }
+.stats-seance > div:not(.schema) { flex: 1; min-width: 0; }
+.schema { flex: none; margin-left: auto; }
+.mini-homme { height: 110px; }
