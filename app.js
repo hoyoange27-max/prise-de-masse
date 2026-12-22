@@ -1562,8 +1562,7 @@ function pageMuscu() {
         <span class="petit">${p.exos.length} exercices${derniere ? " · fait le " + dateCourte(derniere.debut) : ""}</span></span>
       <button class="petit-bouton" onclick="ecranProgramme('${p.id}')">Modifier</button></div>`;
   });
-  h += `<button class="plein vert" onclick="lancerSeance()">+ Séance libre</button>
-    <button class="plein" onclick="creerProgramme()">+ Nouveau programme</button>
+  h += `<button class="plein vert" onclick="creerProgramme()">+ Nouveau programme</button>
     <button class="plein" onclick="aller('exercices')">Mes exercices</button>
     <p class="petit">Les muscles du personnage s'allument selon tes séries des 7 derniers jours.</p>
     <div class="categorie">Dernières séances</div>`;
