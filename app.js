@@ -296,7 +296,7 @@ document.addEventListener("touchend", e => {
 let transitionEnCours = false;
 function afficher(animation) {
   const dessiner = () => {
-    const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil, muscu: pageMuscu, seance: pageSeance, exercices: pageExercices };
+    const ecrans = { accueil: pageAccueil, anneaux: pageAnneaux, jour: pageJour, mesures: pageMesures, poids: pagePoids, aliments: pageAliments, profil: pageProfil, muscu: pageMuscu, seances: pageSeances, seance: pageSeance, exercices: pageExercices };
     ecrans[page]();
     if (animation) window.scrollTo(0, 0); // un nouvel écran démarre en haut (sans animation = simple mise à jour : on reste où on est)
     const main = document.getElementById("contenu");
@@ -505,8 +505,8 @@ function gainMesure(id) {
 function lueurMuscle(zone) {
   const id = ZONE_MESURE[zone];
   const gain = id ? gainMesure(id) : null;
-  if (gain === null) return 0;
-  return 0.25 + 0.75 * Math.min(1, Math.max(0, gain) / 3);
+  const mesure = gain === null ? 0 : 0.25 + 0.75 * Math.min(1, Math.max(0, gain) / 3);
+  return Math.max(mesure, lueurEntrainement(zone)); // on garde la plus forte des deux
 }
 
 // ---------- Page MESURES ----------
@@ -1347,8 +1347,6 @@ function importer(input) {
 }
 
 // ---------- 9. Démarrage ----------
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-afficher();
 
 
 /* =====================================================================
@@ -1570,6 +1568,7 @@ function pageMuscu() {
   h += `<button class="plein vert" onclick="lancerSeance()">+ Séance libre</button>
     <button class="plein" onclick="creerProgramme()">+ Nouveau programme</button>
     <button class="plein" onclick="aller('exercices')">Mes exercices</button>
+    <p class="petit">Les muscles du personnage s'allument selon tes séries des 7 derniers jours.</p>
     <div class="categorie">Dernières séances</div>`;
   const dernieres = etat.seances.slice(-6).reverse();
   if (!dernieres.length) h += `<p class="petit">Aucune séance pour l'instant.</p>`;
@@ -1577,7 +1576,8 @@ function pageMuscu() {
     h += `<div class="ligne" onclick="ecranSeanceFaite('${s.id}')"><span><b>${s.titre}</b><br><span class="petit">${s.exos.length} exercices</span></span>
       <span class="petit">${dateCourte(s.debut)}</span></div>`;
   });
-  h += `<div class="carte"><b>Import Hevy</b>
+  h += `<button class="plein" onclick="aller('seances')">Tout l'historique</button>
+    <div class="carte"><b>Import Hevy</b>
       <p class="petit">Dans Hevy : Profil → Paramètres → Exporter les données (fichier CSV).</p>
       <button class="plein" onclick="document.getElementById('fichierHevy').click()">Importer mon CSV Hevy</button>
       <input type="file" id="fichierHevy" accept=".csv,text/csv" style="display:none" onchange="importerHevy(this)">
@@ -1703,16 +1703,6 @@ function pageExercices() {
   });
   document.getElementById("contenu").innerHTML = h;
 }
-function ecranExo(id) {
-  let h = `<h2>${nomExo(id)}</h2>`;
-  const fois = etat.seances.filter(s => s.exos.some(e => e.ex === id));
-  if (!fois.length) h += `<p class="petit">Pas encore fait.</p>`;
-  fois.slice(-6).reverse().forEach(s => {
-    h += `<div class="ligne"><span class="petit">${dateCourte(s.debut)}</span><span class="petit">${texteSeries(s.exos.find(e => e.ex === id).series)}</span></div>`;
-  });
-  ouvrir(h + `<button class="plein" onclick="fermer()">Fermer</button>`);
-}
-
 /* ----- Séance en cours ----- */
 // Lance une séance à partir d'un programme (ou vide). Les séries sont pré-remplies avec la DERNIÈRE fois.
 function lancerSeance(idProg) {
@@ -1810,12 +1800,15 @@ function finirSeance() {
   // on ne garde que les séries validées (✓)
   const exos = s.exos.map(e => ({ ex: e.ex, notes: e.notes, series: e.series.filter(x => x.ok).map(x => ({ t: x.t, kg: +x.kg || 0, reps: +x.reps || 0 })) })).filter(e => e.series.length);
   if (!exos.length) { alert("Valide au moins une série avec ✓ avant de terminer."); return; }
+  const battus = recordsBattus(exos); // à calculer AVANT d'ajouter la séance à l'historique
   etat.seances.push({ id: "s" + s.debut, titre: s.titre, debut: s.debut, fin: Date.now(), exos });
   etat.seances.sort((a, b) => a.debut - b.debut);
   etat.seanceEnCours = null;
   sauver();
   reposFin = 0;
-  retour();
+  if (!battus.length) return retour();
+  ouvrir(`<h2>🏆 Nouveaux records !</h2>` + battus.map(b => `<div class="carte">${b}</div>`).join("") +
+    `<button class="plein vert" onclick="fermer();retour()">Super !</button>`);
 }
 
 /* ----- Chrono de la séance et minuteur de repos ----- */
@@ -1862,3 +1855,119 @@ setInterval(() => {
   b.style.display = "flex";
   document.getElementById("reposTemps").textContent = "⏱ Repos " + Math.floor(reste / 60) + ":" + String(reste % 60).padStart(2, "0");
 }, 250);
+
+
+/* =====================================================================
+   PROGRESSION : records, graphique par exercice, historique, lueur des muscles
+   ===================================================================== */
+// Meilleures valeurs d'un exercice dans l'historique (échauffements exclus)
+//   kg = charge max · rm = "1 répétition max" estimée (formule d'Epley) · volume = meilleure série (kg × reps)
+function records(idEx, series) {
+  const r = { kg: 0, rm: 0, volume: 0 };
+  const lire = liste => liste.forEach(x => {
+    if (x.t === "w" || !x.reps) return;
+    r.kg = Math.max(r.kg, x.kg);
+    r.rm = Math.max(r.rm, x.kg * (1 + x.reps / 30));
+    r.volume = Math.max(r.volume, x.kg * x.reps);
+  });
+  if (series) lire(series);
+  else etat.seances.forEach(se => se.exos.filter(e => e.ex === idEx).forEach(e => lire(e.series)));
+  return r;
+}
+// Compare la séance qu'on termine avec l'historique : liste des phrases "record battu"
+function recordsBattus(exos) {
+  const phrases = [];
+  exos.forEach(e => {
+    const avant = records(e.ex);
+    if (!avant.kg) return; // première fois : pas de record à battre
+    const neuf = records(e.ex, e.series);
+    if (neuf.kg > avant.kg) phrases.push(`<b>${nomExo(e.ex)}</b><br>Charge max : ${ecrireKg(neuf.kg)} kg <span class="petit">(avant : ${ecrireKg(avant.kg)} kg)</span>`);
+    else if (neuf.rm > avant.rm + 0.5) phrases.push(`<b>${nomExo(e.ex)}</b><br>Force estimée : ${ecrireKg(neuf.rm)} kg <span class="petit">(avant : ${ecrireKg(avant.rm)} kg)</span>`);
+    else if (neuf.volume > avant.volume) phrases.push(`<b>${nomExo(e.ex)}</b><br>Meilleure série : ${ecrireKg(neuf.volume)} kg soulevés <span class="petit">(avant : ${ecrireKg(avant.volume)})</span>`);
+  });
+  return phrases;
+}
+
+// Courbe simple : points = [{ x: date en ms, y: valeur }]
+function dessinerCourbe(canvas, points, couleur) {
+  const g = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  g.clearRect(0, 0, W, H);
+  g.font = "18px sans-serif";
+  if (points.length < 2) {
+    g.fillStyle = "#aaa";
+    g.fillText("Il faut au moins 2 séances", 150, H / 2);
+    return;
+  }
+  const ys = points.map(p => p.y);
+  const min = Math.min(...ys) - 1, max = Math.max(...ys) + 1;
+  const x0 = points[0].x, x1 = points[points.length - 1].x;
+  const x = p => 50 + (p - x0) / (x1 - x0 || 1) * (W - 70);
+  const y = v => H - 30 - (v - min) / (max - min) * (H - 60);
+  g.fillStyle = "#aaa";
+  g.fillText(ecrireKg(max), 2, 30);
+  g.fillText(ecrireKg(min), 2, H - 30);
+  g.fillText(dateCourte(x0), 50, H - 6);
+  g.fillText(dateCourte(x1), W - 90, H - 6);
+  g.strokeStyle = couleur; g.lineWidth = 3;
+  g.beginPath();
+  points.forEach((p, i) => i ? g.lineTo(x(p.x), y(p.y)) : g.moveTo(x(p.x), y(p.y)));
+  g.stroke();
+  g.fillStyle = couleur;
+  points.forEach(p => { g.beginPath(); g.arc(x(p.x), y(p.y), 5, 0, 7); g.fill(); });
+}
+
+// Fiche d'un exercice : records + graphique de la charge max séance après séance
+function ecranExo(id) {
+  const fois = etat.seances.filter(s => s.exos.some(e => e.ex === id));
+  const r = records(id);
+  let h = `<h2>${nomExo(id)}</h2>`;
+  if (!fois.length) h += `<p class="petit">Pas encore fait.</p>`;
+  else {
+    h += `<div class="carte"><b>🏆 Records</b><br>
+      <span class="petit">Charge max : ${ecrireKg(r.kg)} kg · Force estimée : ${ecrireKg(r.rm)} kg · Meilleure série : ${ecrireKg(r.volume)} kg soulevés · ${fois.length} séances</span></div>
+      <div class="categorie">Charge max par séance (kg)</div>
+      <canvas id="courbeExo" width="600" height="300"></canvas>`;
+    fois.slice(-6).reverse().forEach(s => {
+      h += `<div class="ligne"><span class="petit">${dateCourte(s.debut)}</span><span class="petit">${texteSeries(s.exos.find(e => e.ex === id).series)}</span></div>`;
+    });
+  }
+  ouvrir(h + `<button class="plein" onclick="fermer()">Fermer</button>`);
+  const c = document.getElementById("courbeExo");
+  if (c) dessinerCourbe(c, fois.map(s => ({ x: s.debut, y: records(id, s.exos.find(e => e.ex === id).series).kg })), "#22d3ee");
+}
+
+// Historique complet, mois par mois
+function pageSeances() {
+  let h = `<h2>Historique</h2>`;
+  if (!etat.seances.length) h += `<p class="petit">Aucune séance.</p>`;
+  let mois = "";
+  etat.seances.slice().reverse().forEach(s => {
+    const m = new Date(s.debut).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    if (m !== mois) { mois = m; h += `<div class="categorie">${m}</div>`; }
+    h += `<div class="ligne" onclick="ecranSeanceFaite('${s.id}')"><span><b>${s.titre}</b><br><span class="petit">${s.exos.length} exercices</span></span>
+      <span class="petit">${dateCourte(s.debut)}</span></div>`;
+  });
+  document.getElementById("contenu").innerHTML = h;
+}
+
+// Quel muscle de l'appli correspond à quelle zone du personnage
+const ZONE_MUSCLES = {
+  epaules: ["Épaules"], trapezes: ["Dos"], pectoraux: ["Pectoraux"], bras: ["Biceps", "Triceps"],
+  "avant-bras": ["Avant-bras"], abdos: ["Abdos"], obliques: ["Abdos"], cuisses: ["Jambes"], mollets: ["Jambes"],
+};
+// Lueur selon les séries faites sur les 7 derniers jours : 0 sans série, 1 à partir de 12 séries
+function lueurEntrainement(zone) {
+  const muscles = ZONE_MUSCLES[zone] || [];
+  const depuis = Date.now() - 7 * 86400000;
+  let n = 0;
+  etat.seances.filter(s => s.debut >= depuis).forEach(s => s.exos.forEach(e => {
+    const ex = exercice(e.ex);
+    if (ex && muscles.includes(ex.muscle)) n += e.series.filter(x => x.t !== "w").length;
+  }));
+  return n ? 0.25 + 0.75 * Math.min(1, n / 12) : 0;
+}
+
+// ---------- Démarrage (tout à la fin : tout le code ci-dessus doit être chargé avant le premier affichage) ----------
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+afficher();
